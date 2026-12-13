@@ -44,7 +44,7 @@
 #include <string.h>
 
 
-#define NUMPF  3
+#define NUMPF  4
 
 
 static int decompress(tjhandle handle, int simd, const uint8_t *data,
@@ -82,7 +82,9 @@ static int decompress(tjhandle handle, int simd, const uint8_t *data,
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 {
   static tjhandle hSIMD = NULL, hC = NULL;
-  static const int pixelFormats[NUMPF] = { TJPF_RGB, TJPF_BGRX, TJPF_GRAY };
+  static const int pixelFormats[NUMPF] = {
+    TJPF_RGB, TJPF_BGRX, TJPF_GRAY, TJPF_XRGB
+  };
   int pfi;
 
   if (!hSIMD && (hSIMD = tj3Init(TJINIT_DECOMPRESS)) == NULL) abort();

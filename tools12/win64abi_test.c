@@ -37,6 +37,22 @@ EXTERN(void) jsimd12_h2v2_downsample_avx2(JDIMENSION, int, JDIMENSION,
 EXTERN(int) jsimd12_idct_islow_avx2(void *, JCOEFPTR, J12SAMPARRAY,
                                     JDIMENSION);
 EXTERN(int) jsimd12_fdct_islow_avx2(DCTELEM *);
+EXTERN(void) jsimd12_extrgb_ycc_convert_avx2(JDIMENSION, J12SAMPARRAY,
+                                             J12SAMPIMAGE, JDIMENSION, int);
+EXTERN(void) jsimd12_extxrgb_ycc_convert_avx2(JDIMENSION, J12SAMPARRAY,
+                                              J12SAMPIMAGE, JDIMENSION, int);
+EXTERN(void) jsimd12_ycc_extbgr_convert_avx2(JDIMENSION, J12SAMPIMAGE,
+                                             JDIMENSION, J12SAMPARRAY, int);
+EXTERN(void) jsimd12_ycc_extrgbx_convert_avx2(JDIMENSION, J12SAMPIMAGE,
+                                              JDIMENSION, J12SAMPARRAY, int);
+EXTERN(void) jsimd12_h2v2_fancy_upsample_avx2(int, JDIMENSION, J12SAMPARRAY,
+                                              J12SAMPARRAY *);
+
+/* Width of the color conversion and upsampling tests:  one 16-pixel block
+   and a 5-pixel tail, which exercises the stack buffer used for the last
+   pixels of each row. */
+#define CW  21
+#define CPAD  64
 
 static int nfail;
 
@@ -163,6 +179,93 @@ int main(void)
         printf("  output/return value differs (direct %d, abi_call %d)\n",
                ret1, (int)ret);
         nfail++;
+      }
+    }
+  }
+
+  /* RGB-to-YCbCr (5 arguments:  1 on the stack), 3 and 4 samples/pixel */
+  {
+    static J12SAMPLE in[2][CW * 4], o1[3][3][CPAD], o2[3][3][CPAD];
+    J12SAMPROW ir[2] = { in[0], in[1] }, r1[3][3], r2[3][3];
+    J12SAMPARRAY a1[3], a2[3];
+    void *fn[2] = { (void *)jsimd12_extrgb_ycc_convert_avx2,
+                    (void *)jsimd12_extxrgb_ycc_convert_avx2 };
+    const char *name[2] = { "jsimd12_extrgb_ycc_convert_avx2",
+                            "jsimd12_extxrgb_ycc_convert_avx2" };
+    int k, c;
+    for (r = 0; r < 2; r++)
+      for (i = 0; i < CW * 4; i++)
+        in[r][i] = (J12SAMPLE)((r * 977 + i * 61) % 65536);
+    for (c = 0; c < 3; c++) {
+      for (r = 0; r < 3; r++) {
+        r1[c][r] = o1[c][r];  r2[c][r] = o2[c][r];
+      }
+      a1[c] = r1[c];  a2[c] = r2[c];
+    }
+    for (k = 0; k < 2 && !nfail; k++) {
+      memset(o1, 0, sizeof(o1));  memset(o2, 0, sizeof(o2));
+      args[0] = CW;  args[1] = (int64_t)(intptr_t)ir;
+      args[2] = (int64_t)(intptr_t)a2;  args[3] = 1;  args[4] = 2;
+      args[5] = 0;
+      check(name[k], fn[k], args, &ret);
+      if (nfail) break;
+      ((void (*)(JDIMENSION, J12SAMPARRAY, J12SAMPIMAGE, JDIMENSION, int))
+       fn[k]) (CW, ir, a1, 1, 2);
+      if (memcmp(o1, o2, sizeof(o1))) {
+        printf("  output differs from direct call\n");  nfail++;
+      }
+    }
+  }
+
+  /* YCbCr-to-RGB (5 arguments:  1 on the stack), 3 and 4 samples/pixel */
+  {
+    static J12SAMPLE pl[3][3][CPAD], o1[2][CW * 4], o2[2][CW * 4];
+    J12SAMPROW pr[3][3], or1[2] = { o1[0], o1[1] }, or2[2] = { o2[0], o2[1] };
+    J12SAMPARRAY pa[3];
+    void *fn[2] = { (void *)jsimd12_ycc_extbgr_convert_avx2,
+                    (void *)jsimd12_ycc_extrgbx_convert_avx2 };
+    const char *name[2] = { "jsimd12_ycc_extbgr_convert_avx2",
+                            "jsimd12_ycc_extrgbx_convert_avx2" };
+    int k, c;
+    for (c = 0; c < 3; c++) {
+      for (r = 0; r < 3; r++) {
+        for (i = 0; i < CPAD; i++)
+          pl[c][r][i] = (J12SAMPLE)((c * 1301 + r * 401 + i * 97) % 4096);
+        pr[c][r] = pl[c][r];
+      }
+      pa[c] = pr[c];
+    }
+    for (k = 0; k < 2 && !nfail; k++) {
+      memset(o1, 0, sizeof(o1));  memset(o2, 0, sizeof(o2));
+      args[0] = CW;  args[1] = (int64_t)(intptr_t)pa;  args[2] = 1;
+      args[3] = (int64_t)(intptr_t)or2;  args[4] = 2;  args[5] = 0;
+      check(name[k], fn[k], args, &ret);
+      if (nfail) break;
+      ((void (*)(JDIMENSION, J12SAMPIMAGE, JDIMENSION, J12SAMPARRAY, int))
+       fn[k]) (CW, pa, 1, or1, 2);
+      if (memcmp(o1, o2, sizeof(o1))) {
+        printf("  output differs from direct call\n");  nfail++;
+      }
+    }
+  }
+
+  /* h2v2 fancy upsampling */
+  if (!nfail) {
+    static J12SAMPLE in[4][CPAD], o1[2][2 * CPAD], o2[2][2 * CPAD];
+    J12SAMPROW ir[4] = { in[0], in[1], in[2], in[3] };
+    J12SAMPROW r1[2] = { o1[0], o1[1] }, r2[2] = { o2[0], o2[1] };
+    J12SAMPARRAY p1 = r1, p2 = r2;
+    for (r = 0; r < 4; r++)
+      for (i = 0; i < CPAD; i++)
+        in[r][i] = (J12SAMPLE)((r * 733 + i * 89) % 4096);
+    args[0] = 2;  args[1] = CW;  args[2] = (int64_t)(intptr_t)(ir + 1);
+    args[3] = (int64_t)(intptr_t)&p2;  args[4] = args[5] = 0;
+    check("jsimd12_h2v2_fancy_upsample_avx2",
+          (void *)jsimd12_h2v2_fancy_upsample_avx2, args, &ret);
+    if (!nfail) {
+      jsimd12_h2v2_fancy_upsample_avx2(2, CW, ir + 1, &p1);
+      if (memcmp(o1, o2, sizeof(o1))) {
+        printf("  output differs from direct call\n");  nfail++;
       }
     }
   }
