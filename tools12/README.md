@@ -129,6 +129,23 @@ widths 1-130 and several larger widths:
     deconv12_test
 
 
+upsample12_test
+---------------
+
+Bit-exactness test for the 12-bit h2v2 fancy upsampler.  The library's SIMD
+wrapper is compared with a copy of the 12-bit instance of
+`h2v2_fancy_upsample()` (which is static in jdsample.c.)  It checks that the
+output matches C, that no input row is modified, that no input sample beyond
+the row width rounded up to 16 is read, and that no output sample beyond twice
+that width is written (each row ends at a page boundary followed by an
+inaccessible page, so an over-read or overrun crashes the program.)  Inputs
+include all-4095 blocks, extreme values, and random data, for widths 3-200 and
+several larger widths, with max_v_samp_factor 2 and 4 and aliased context
+rows:
+
+    upsample12_test
+
+
 dsample12_test
 --------------
 
