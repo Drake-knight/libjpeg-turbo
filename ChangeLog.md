@@ -78,6 +78,16 @@ Core i5-12500H using a 12-bit JPEG image (quality 75, 4:2:0 subsampling)
 generated from the 7216x5412 16-bit RGB test image from imagecompression.info.
 Actual mileage may vary.)
 
+7. Added an x86-64 AVX2 SIMD implementation of the h2v2 (4:2:0) fancy
+upsampling algorithm for 12-bit-per-sample lossy JPEG decompression.  The
+SIMD implementation produces the same output as the C implementation.  12-bit
+h2v2 fancy upsampling is approximately 7x faster when measured with a
+`WITH_PROFILE` build of TJBench, and 12-bit lossy JPEG-to-RGB decompression
+of images with 4:2:0 subsampling is approximately 9% faster.  (Tested on an
+Intel Core i5-12500H using a 12-bit JPEG image (quality 75, 4:2:0
+subsampling) generated from the 7216x5412 16-bit RGB test image from
+imagecompression.info.  Actual mileage may vary.)
+
 3.2.2
 =====
 

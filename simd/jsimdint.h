@@ -732,6 +732,12 @@ EXTERN(void) jsimd12_h2v2_downsample_avx2
    JDIMENSION width_in_blocks, J12SAMPARRAY input_data,
    J12SAMPARRAY output_data);
 
+/* Fancy Upsampling */
+
+EXTERN(void) jsimd12_h2v2_fancy_upsample_avx2
+  (int max_v_samp_factor, JDIMENSION downsampled_width,
+   J12SAMPARRAY input_data, J12SAMPARRAY *output_data_ptr);
+
 /* Accurate Integer Forward DCT */
 
 extern const int jconst_fdct_islow12_avx2[];

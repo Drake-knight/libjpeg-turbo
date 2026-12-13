@@ -83,6 +83,8 @@ currently implemented as SIMD modules (x86-64 AVX2 only):
 - Inverse DCT (see [jddctmgr.c](../src/jddctmgr.c))
   * Accurate Integer Inverse DCT (not used when decompressing an
     8-bit-per-sample JPEG image with 12-bit-per-sample output)
+- Upsampling (see [jdsample.c](../src/jdsample.c))
+  * H2V2 (4:2:0) Fancy (Smooth) Upsampling
 
 Legacy features are features that were designed to work around hardware
 performance limitations that no longer exist.  They generally have little or no

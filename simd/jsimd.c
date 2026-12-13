@@ -833,6 +833,14 @@ _jsimd_set_h2v2_fancy_upsample(j_decompress_ptr cinfo)
     return JSIMD_MMI;
   }
 #endif
+#elif BITS_IN_JSAMPLE == 12 && SIMD_ARCHITECTURE == X86_64
+  if (sizeof(JDIMENSION) != 4)
+    return JSIMD_NONE;
+
+  /* There is only one 12-bit implementation, so
+     _jsimd_h2v2_fancy_upsample() calls it directly. */
+  if (cinfo->master->simd_support & JSIMD_AVX2)
+    return JSIMD_AVX2;
 #endif
 
   return JSIMD_NONE;
@@ -849,6 +857,10 @@ _jsimd_h2v2_fancy_upsample(j_decompress_ptr cinfo,
   cinfo->upsample->h2v2_upsample_simd(cinfo->max_v_samp_factor,
                                       compptr->downsampled_width, input_data,
                                       output_data_ptr);
+#elif BITS_IN_JSAMPLE == 12 && SIMD_ARCHITECTURE == X86_64
+  jsimd12_h2v2_fancy_upsample_avx2(cinfo->max_v_samp_factor,
+                                   compptr->downsampled_width, input_data,
+                                   output_data_ptr);
 #else
   ERREXIT(cinfo, JERR_NOT_COMPILED);
 #endif
