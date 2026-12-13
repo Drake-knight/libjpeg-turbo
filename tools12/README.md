@@ -113,6 +113,22 @@ random data, for widths 1-130 and several larger widths:
     color12_test
 
 
+deconv12_test
+-------------
+
+Bit-exactness test for the 12-bit YCbCr-to-RGB color converters.  Two
+decompressors are started on a 12-bit JPEG image, one with the SIMD extensions
+and one with JSIMD_FORCENONE=1, and their color converters are applied to the
+same component rows for every RGB pixel format.  It checks that every output
+sample matches C and that the SIMD implementation writes nothing beyond the
+end of each output row (each output row ends at a page boundary followed by an
+inaccessible page, so an overrun crashes the program.)  Inputs include every
+(Cb, Cr) pair (in three pixel formats), extreme values, and random data, for
+widths 1-130 and several larger widths:
+
+    deconv12_test
+
+
 dsample12_test
 --------------
 
