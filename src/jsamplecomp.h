@@ -2,6 +2,7 @@
  * jsamplecomp.h
  *
  * Copyright (C) 2022, 2026, D. R. Commander.
+ * Copyright (C) 2026, Vishal Jakhar.
  * For conditions of distribution and use, see the accompanying README.ijg
  * file.
  */
@@ -203,6 +204,51 @@
 #define _jpeg_idct_15x15  jpeg12_idct_15x15
 #define _jpeg_idct_16x16  jpeg12_idct_16x16
 
+/* SIMD dispatcher functions (jsimd.h) */
+#define _jsimd_set_rgb_ycc  jsimd12_set_rgb_ycc
+#define _jsimd_set_rgb_gray  jsimd12_set_rgb_gray
+#define _jsimd_color_convert  jsimd12_color_convert
+#define _jsimd_set_ycc_rgb  jsimd12_set_ycc_rgb
+#define _jsimd_set_ycc_rgb565  jsimd12_set_ycc_rgb565
+#define _jsimd_color_deconvert  jsimd12_color_deconvert
+#define _jsimd_set_h2v1_downsample  jsimd12_set_h2v1_downsample
+#define _jsimd_h2v1_downsample  jsimd12_h2v1_downsample
+#define _jsimd_set_h2v2_downsample  jsimd12_set_h2v2_downsample
+#define _jsimd_h2v2_downsample  jsimd12_h2v2_downsample
+#define _jsimd_set_h2v1_upsample  jsimd12_set_h2v1_upsample
+#define _jsimd_h2v1_upsample  jsimd12_h2v1_upsample
+#define _jsimd_set_h2v2_upsample  jsimd12_set_h2v2_upsample
+#define _jsimd_h2v2_upsample  jsimd12_h2v2_upsample
+#define _jsimd_set_h2v1_fancy_upsample  jsimd12_set_h2v1_fancy_upsample
+#define _jsimd_h2v1_fancy_upsample  jsimd12_h2v1_fancy_upsample
+#define _jsimd_set_h2v2_fancy_upsample  jsimd12_set_h2v2_fancy_upsample
+#define _jsimd_h2v2_fancy_upsample  jsimd12_h2v2_fancy_upsample
+#define _jsimd_set_h1v2_fancy_upsample  jsimd12_set_h1v2_fancy_upsample
+#define _jsimd_h1v2_fancy_upsample  jsimd12_h1v2_fancy_upsample
+#define _jsimd_set_h2v1_merged_upsample  jsimd12_set_h2v1_merged_upsample
+#define _jsimd_h2v1_merged_upsample  jsimd12_h2v1_merged_upsample
+#define _jsimd_set_h2v2_merged_upsample  jsimd12_set_h2v2_merged_upsample
+#define _jsimd_h2v2_merged_upsample  jsimd12_h2v2_merged_upsample
+
+/* SIMD dispatcher functions (jsimddct.h) */
+#define _jsimd_set_convsamp  jsimd12_set_convsamp
+#define _jsimd_set_convsamp_float  jsimd12_set_convsamp_float
+#define _jsimd_set_fdct_islow  jsimd12_set_fdct_islow
+#define _jsimd_set_fdct_ifast  jsimd12_set_fdct_ifast
+#define _jsimd_set_fdct_float  jsimd12_set_fdct_float
+#define _jsimd_set_quantize  jsimd12_set_quantize
+#define _jsimd_set_quantize_float  jsimd12_set_quantize_float
+#define _jsimd_set_idct_islow  jsimd12_set_idct_islow
+#define _jsimd_idct_islow  jsimd12_idct_islow
+#define _jsimd_set_idct_ifast  jsimd12_set_idct_ifast
+#define _jsimd_idct_ifast  jsimd12_idct_ifast
+#define _jsimd_set_idct_float  jsimd12_set_idct_float
+#define _jsimd_idct_float  jsimd12_idct_float
+#define _jsimd_set_idct_2x2  jsimd12_set_idct_2x2
+#define _jsimd_idct_2x2  jsimd12_idct_2x2
+#define _jsimd_set_idct_4x4  jsimd12_set_idct_4x4
+#define _jsimd_idct_4x4  jsimd12_idct_4x4
+
 /* Internal fields (cdjpeg.h) */
 
 /* Use the 12-bit buffer in the cjpeg_source_struct and djpeg_dest_struct
@@ -318,6 +364,51 @@
 #define _jpeg_idct_14x14  jpeg_idct_14x14
 #define _jpeg_idct_15x15  jpeg_idct_15x15
 #define _jpeg_idct_16x16  jpeg_idct_16x16
+
+/* SIMD dispatcher functions (jsimd.h) */
+#define _jsimd_set_rgb_ycc  jsimd_set_rgb_ycc
+#define _jsimd_set_rgb_gray  jsimd_set_rgb_gray
+#define _jsimd_color_convert  jsimd_color_convert
+#define _jsimd_set_ycc_rgb  jsimd_set_ycc_rgb
+#define _jsimd_set_ycc_rgb565  jsimd_set_ycc_rgb565
+#define _jsimd_color_deconvert  jsimd_color_deconvert
+#define _jsimd_set_h2v1_downsample  jsimd_set_h2v1_downsample
+#define _jsimd_h2v1_downsample  jsimd_h2v1_downsample
+#define _jsimd_set_h2v2_downsample  jsimd_set_h2v2_downsample
+#define _jsimd_h2v2_downsample  jsimd_h2v2_downsample
+#define _jsimd_set_h2v1_upsample  jsimd_set_h2v1_upsample
+#define _jsimd_h2v1_upsample  jsimd_h2v1_upsample
+#define _jsimd_set_h2v2_upsample  jsimd_set_h2v2_upsample
+#define _jsimd_h2v2_upsample  jsimd_h2v2_upsample
+#define _jsimd_set_h2v1_fancy_upsample  jsimd_set_h2v1_fancy_upsample
+#define _jsimd_h2v1_fancy_upsample  jsimd_h2v1_fancy_upsample
+#define _jsimd_set_h2v2_fancy_upsample  jsimd_set_h2v2_fancy_upsample
+#define _jsimd_h2v2_fancy_upsample  jsimd_h2v2_fancy_upsample
+#define _jsimd_set_h1v2_fancy_upsample  jsimd_set_h1v2_fancy_upsample
+#define _jsimd_h1v2_fancy_upsample  jsimd_h1v2_fancy_upsample
+#define _jsimd_set_h2v1_merged_upsample  jsimd_set_h2v1_merged_upsample
+#define _jsimd_h2v1_merged_upsample  jsimd_h2v1_merged_upsample
+#define _jsimd_set_h2v2_merged_upsample  jsimd_set_h2v2_merged_upsample
+#define _jsimd_h2v2_merged_upsample  jsimd_h2v2_merged_upsample
+
+/* SIMD dispatcher functions (jsimddct.h) */
+#define _jsimd_set_convsamp  jsimd_set_convsamp
+#define _jsimd_set_convsamp_float  jsimd_set_convsamp_float
+#define _jsimd_set_fdct_islow  jsimd_set_fdct_islow
+#define _jsimd_set_fdct_ifast  jsimd_set_fdct_ifast
+#define _jsimd_set_fdct_float  jsimd_set_fdct_float
+#define _jsimd_set_quantize  jsimd_set_quantize
+#define _jsimd_set_quantize_float  jsimd_set_quantize_float
+#define _jsimd_set_idct_islow  jsimd_set_idct_islow
+#define _jsimd_idct_islow  jsimd_idct_islow
+#define _jsimd_set_idct_ifast  jsimd_set_idct_ifast
+#define _jsimd_idct_ifast  jsimd_idct_ifast
+#define _jsimd_set_idct_float  jsimd_set_idct_float
+#define _jsimd_idct_float  jsimd_idct_float
+#define _jsimd_set_idct_2x2  jsimd_set_idct_2x2
+#define _jsimd_idct_2x2  jsimd_idct_2x2
+#define _jsimd_set_idct_4x4  jsimd_set_idct_4x4
+#define _jsimd_idct_4x4  jsimd_idct_4x4
 
 /* Internal fields (cdjpeg.h) */
 

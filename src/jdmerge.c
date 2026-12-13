@@ -514,8 +514,8 @@ _jinit_merged_upsampler(j_decompress_ptr cinfo)
         cinfo->_min_DCT_v_scaled_size % 2 == 1)
       upsample->pub.need_context_rows = TRUE;
 #ifdef WITH_SIMD
-    if (jsimd_set_h2v2_merged_upsample(cinfo))
-      upsample->upmethod = jsimd_h2v2_merged_upsample;
+    if (_jsimd_set_h2v2_merged_upsample(cinfo))
+      upsample->upmethod = _jsimd_h2v2_merged_upsample;
     else
 #endif
     {
@@ -560,8 +560,8 @@ _jinit_merged_upsampler(j_decompress_ptr cinfo)
   } else {
     upsample->pub._upsample = merged_1v_upsample;
 #ifdef WITH_SIMD
-    if (jsimd_set_h2v1_merged_upsample(cinfo))
-      upsample->upmethod = jsimd_h2v1_merged_upsample;
+    if (_jsimd_set_h2v1_merged_upsample(cinfo))
+      upsample->upmethod = _jsimd_h2v1_merged_upsample;
     else
 #endif
     {

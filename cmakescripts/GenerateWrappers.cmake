@@ -1,6 +1,9 @@
 if(NOT DEFINED SOURCE_DIR)
   message(FATAL_ERROR "SOURCE_DIR must be specified")
 endif()
+if(NOT DEFINED SIMD_SOURCE_DIR)
+  message(FATAL_ERROR "SIMD_SOURCE_DIR must be specified")
+endif()
 
 foreach(FILE jcapistd.c jccolor.c jcdiffct.c jclossls.c jcmainct.c jcprepct.c
   jcsample.c jdapistd.c jdcolor.c jddiffct.c jdlossls.c jdmainct.c jdpostct.c
@@ -34,4 +37,16 @@ foreach(FILE jccoefct.c jcdctmgr.c jdcoefct.c jddctmgr.c jdmerge.c jfdctfst.c
     configure_file(${SOURCE_DIR}/template.c ${SOURCE_DIR}/${WRAPPER_FILE})
 
   endforeach()
+endforeach()
+
+# The SIMD dispatcher is compiled for each data precision that has SIMD
+# support.
+set(FILE jsimd.c)
+foreach(BITS 8 12)
+
+  set(WRAPPER_FILE jsimd-${BITS}.c)
+  set(BITS_RANGE ${BITS})
+
+  configure_file(${SOURCE_DIR}/template.c ${SIMD_SOURCE_DIR}/${WRAPPER_FILE})
+
 endforeach()
