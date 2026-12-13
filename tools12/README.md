@@ -96,6 +96,23 @@ range-limited):
     fdct12_test [image.ppm ...]
 
 
+color12_test
+------------
+
+Bit-exactness test for the 12-bit RGB-to-YCbCr color converters.  Two
+compressors are started with 12-bit data precision, one with the SIMD
+extensions and one with JSIMD_FORCENONE=1, and their color converters are
+applied to the same rows for every RGB pixel format.  It checks that every
+output sample matches C, that the SIMD implementation modifies nothing beyond
+the end of each output row rounded up to 16 samples, and that it reads nothing
+beyond the end of each input row (each input row ends at a page boundary
+followed by an inaccessible page, so an over-read crashes the program.)  Inputs
+include out-of-range 16-bit samples, every 12-bit value of each channel, and
+random data, for widths 1-130 and several larger widths:
+
+    color12_test
+
+
 dsample12_test
 --------------
 
