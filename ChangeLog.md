@@ -14,6 +14,18 @@ compression is approximately 29-65% (avg. 47%) faster.  (Tested on an Intel
 Core i5-12500H using the 7216x5412 and 6088x4550 16-bit RGB test images from
 imagecompression.info.  Actual mileage may vary.)
 
+2. Added an x86-64 AVX2 SIMD implementation of the h2v2 (4:2:0) downsampling
+algorithm for 12-bit-per-sample lossy JPEG compression.  The SIMD
+implementation produces the same output as the C implementation, even with
+input samples outside of the 12-bit range.  Downsampling is approximately 3.3x
+faster when measured with a `WITH_PROFILE` build of TJBench (which includes the
+full-resolution luminance component) and approximately 1.9-2.1x (data in main
+memory) to 4.2-6.0x (data in cache) faster when measured in isolation.
+Downsampling accounts for only about 1% of 12-bit compression time, so overall
+compression performance improves by less than 1%.  (Tested on an Intel Core
+i5-12500H using the 7216x5412 and 6088x4550 16-bit RGB test images from
+imagecompression.info.  Actual mileage may vary.)
+
 
 3.2.2
 =====

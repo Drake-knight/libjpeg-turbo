@@ -25,6 +25,10 @@
 %define J12SAMPLE                 word          ; short
 %define SIZEOF_J12SAMPLE          SIZEOF_WORD   ; sizeof(J12SAMPLE)
 
+%define J12SAMPROW                POINTER       ; J12SAMPLE * (jpeglib.h)
+%define J12SAMPARRAY              POINTER       ; J12SAMPROW * (jpeglib.h)
+%define SIZEOF_J12SAMPROW         SIZEOF_POINTER  ; sizeof(J12SAMPROW)
+
 ; -- jdct.h (12-bit data precision)
 
 %if SIZEOF_LONG == 8

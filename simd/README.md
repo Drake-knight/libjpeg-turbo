@@ -65,6 +65,8 @@ instruction sets.
 The following 12-bit-per-sample lossy JPEG compression algorithms are currently
 implemented as SIMD modules (x86-64 AVX2 only):
 
+- Downsampling (see [jcsample.c](../src/jcsample.c))
+  * H2V2 (4:2:0) Downsampling
 - Quantization (see [jcdctmgr.c](../src/jcdctmgr.c))
   * Integer Quantization (used with both the accurate and the fast integer
     forward DCT)

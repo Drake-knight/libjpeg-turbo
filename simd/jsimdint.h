@@ -669,12 +669,20 @@ EXTERN(int) jsimd_encode_mcu_AC_refine_prepare_neon
 
 /* 12-bit-per-sample SIMD extensions
  *
- * DCTELEM is precision-dependent, so these are declared only when compiling
- * the 12-bit copy of the SIMD dispatcher.  The first element of each constant
- * table is the size of DCTELEM with which the module was assembled.
+ * Some of the argument types are precision-dependent, so these are declared
+ * only when compiling the 12-bit copy of the SIMD dispatcher.  The first
+ * element of the constant table of each module that depends on the size of
+ * DCTELEM is the size of DCTELEM with which the module was assembled.
  */
 
 #if BITS_IN_JSAMPLE == 12
+
+/* Downsampling */
+
+EXTERN(void) jsimd12_h2v2_downsample_avx2
+  (JDIMENSION image_width, int max_v_samp_factor, JDIMENSION v_samp_factor,
+   JDIMENSION width_in_blocks, J12SAMPARRAY input_data,
+   J12SAMPARRAY output_data);
 
 /* Integer Quantization */
 

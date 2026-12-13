@@ -456,6 +456,16 @@ _jsimd_set_h2v2_downsample(j_compress_ptr cinfo)
     return JSIMD_MMI;
   }
 #endif
+#elif BITS_IN_JSAMPLE == 12 && SIMD_ARCHITECTURE == X86_64
+  if (sizeof(JDIMENSION) != 4)
+    return JSIMD_NONE;
+  if (!cinfo->downsample)
+    return JSIMD_NONE;
+
+  /* There is only one 12-bit implementation, so _jsimd_h2v2_downsample()
+     calls it directly. */
+  if (cinfo->master->simd_support & JSIMD_AVX2)
+    return JSIMD_AVX2;
 #endif
 
   return JSIMD_NONE;
@@ -472,6 +482,11 @@ _jsimd_h2v2_downsample(j_compress_ptr cinfo, jpeg_component_info *compptr,
                                           compptr->v_samp_factor,
                                           compptr->width_in_blocks, input_data,
                                           output_data);
+#elif BITS_IN_JSAMPLE == 12 && SIMD_ARCHITECTURE == X86_64
+  jsimd12_h2v2_downsample_avx2(cinfo->image_width, cinfo->max_v_samp_factor,
+                               compptr->v_samp_factor,
+                               compptr->width_in_blocks, input_data,
+                               output_data);
 #else
   ERREXIT(cinfo, JERR_NOT_COMPILED);
 #endif
