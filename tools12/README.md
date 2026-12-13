@@ -84,6 +84,21 @@ widths 1..520 and several large widths, several sampling factors and row
 offsets, and 12-bit, 16-bit, extreme, and constant input data.
 
 
+win64abi_test
+-------------
+
+Checks that the 12-bit SIMD modules preserve the Win64 callee-saved registers.
+win64abi.asm calls each module with known values in xmm6-xmm15, rbx, rbp,
+rdi, rsi, and r12-r15 (using the Win64 calling convention, including stack
+arguments and shadow space) and records those registers after the call.
+Build it with MinGW-w64 and run it on Windows or under wine:
+
+    nasm -fwin64 tools12/win64abi.asm -o win64abi.obj
+    x86_64-w64-mingw32-gcc -O2 -I<src>/src -I<mingw-build> -static \
+      tools12/win64abi_test.c win64abi.obj <mingw-build>/libjpeg.a \
+      -o win64abi_test.exe
+
+
 compress12_diff
 ---------------
 
