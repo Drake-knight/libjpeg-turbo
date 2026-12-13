@@ -1,5 +1,6 @@
 #!/bin/bash
-# Build libturbojpeg (static) + compress12_diff with libFuzzer, ASan, UBSan.
+# Build libturbojpeg (static) + the differential fuzzers (compress12_diff and
+# decompress12_diff) with libFuzzer, ASan, UBSan.
 # Usage: fuzzbuild.sh <src> <build> [mutant.asm [kernel-file-name]]
 set -e
 HERE=$(cd "$(dirname "$0")/.." && pwd)
@@ -13,7 +14,10 @@ cmake -G"Unix Makefiles" -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang-17 
   -DCMAKE_C_FLAGS_RELEASE="$SAN -fsanitize=fuzzer-no-link -DFUZZING_BUILD_MODE_UNSAFE_FOR_PRODUCTION" -DENABLE_SHARED=0 \
   -DREQUIRE_SIMD=1 $SRC > cmake.log 2>&1
 make -j$(nproc) turbojpeg-static > make.log 2>&1
-clang++-17 $SAN -fsanitize=fuzzer -I$SRC/src $HERE/compress12_diff.cc \
-  libturbojpeg.a -o compress12_diff
-mkdir -p corpus && cp $SRC/testimages/*.ppm $SRC/testimages/*.png $SRC/testimages/*.bmp $SRC/testimages/*.pgm corpus/ 2>/dev/null || true
-echo "built $B/compress12_diff ($(ls corpus | wc -l) seed files)"
+for F in compress12_diff decompress12_diff; do
+  clang++-17 $SAN -fsanitize=fuzzer -I$SRC/src $HERE/$F.cc libturbojpeg.a -o $F
+done
+mkdir -p corpus corpus-jpeg
+cp $SRC/testimages/*.ppm $SRC/testimages/*.png $SRC/testimages/*.bmp $SRC/testimages/*.pgm corpus/ 2>/dev/null || true
+cp $SRC/testimages/*.jpg corpus-jpeg/ 2>/dev/null || true
+echo "built $B/compress12_diff ($(ls corpus | wc -l) seeds) and $B/decompress12_diff ($(ls corpus-jpeg | wc -l) seeds)"

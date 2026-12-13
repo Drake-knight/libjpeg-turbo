@@ -14,7 +14,7 @@ for v in 2.10.01 2.13.03; do
   fi
 done
 SRC=$LJT/simd
-for K in jquanti12 jcsample12; do F=$SRC/x86_64/$K-avx2.asm; FN=jsimd12_$( [ $K = jquanti12 ] && echo quantize || echo h2v2_downsample)_avx2; echo "== $K-avx2.asm"
+for K in jquanti12 jcsample12 jidctint12; do F=$SRC/x86_64/$K-avx2.asm; case $K in jquanti12) FN=jsimd12_quantize_avx2;; jcsample12) FN=jsimd12_h2v2_downsample_avx2;; jidctint12) FN=jsimd12_idct_islow_avx2;; esac; echo "== $K-avx2.asm"
 I="-I$SRC/nasm/ -I$SRC/x86_64/"
 declare -A FMT=( [elf64]="-felf64 -DELF -D__x86_64__ -DPIC -DSIZEOF_LONG=8"
                  [win64]="-fwin64 -DWIN64 -D__x86_64__ -DSIZEOF_LONG=4"

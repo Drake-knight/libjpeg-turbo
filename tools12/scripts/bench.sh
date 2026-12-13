@@ -3,10 +3,12 @@
 # SIMD, using JSIMD_FORCENONE=1) and with the corresponding microbenchmark.
 #
 # Usage: bench.sh <quant|dsample> <image.ppm>...
+#        bench.sh idct <12-bit image.jpg>...
 #
 # Environment:
 #   TJBENCH  path to tjbench from a -DWITH_PROFILE=1 build  (required)
-#   TOOLS    directory containing quant12_bench/dsample12_bench (required)
+#   TOOLS    directory containing quant12_bench/dsample12_bench/idct12_bench
+#            (required)
 #   OUT      output directory                                (default: ./bench-out)
 #   CPU      if set, pin to this CPU with taskset (use a performance core)
 #   QUALS    JPEG qualities                                  (default: 50 75 95 100)
@@ -19,6 +21,19 @@ mkdir -p "$OUT"
 case $KIND in
   quant)   DCTS="int fast";;
   dsample) DCTS="int";;
+  idct)
+    for img in "$@"; do
+      name=$(basename "$img" .jpg)
+      for mode in SIMD C; do
+        envs=""; [ $mode = C ] && envs="JSIMD_FORCENONE=1"
+        env $envs $PIN "$TJBENCH" "$img" -quiet -nowrite -benchtime 10 -warmup 10 \
+          -precision 12 > "$OUT/prof.$name.$mode.txt" 2>&1
+      done
+      for r in 1 2 3; do
+        $PIN "$TOOLS/idct12_bench" "$img" 4096 > "$OUT/micro.$name.$r.txt" 2>&1
+      done
+    done
+    echo "results in $OUT"; exit 0;;
   *) echo "unknown kernel $KIND"; exit 1;;
 esac
 for img in "$@"; do

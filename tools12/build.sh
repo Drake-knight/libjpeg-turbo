@@ -9,8 +9,13 @@ shift 4 2>/dev/null || shift $#
 HERE=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$OUT"
 CFLAGS="-O2 -g -Wall -I$SRC/src -I$BUILD $*"
-for t in quant12_test fdct12_bound quant12_bench dsample12_test dsample12_bench; do
+FAILED=0
+for t in quant12_test fdct12_bound quant12_bench dsample12_test dsample12_bench idct12_test idct12_bench; do
   [ -f "$HERE/$t.c" ] || continue
-  $CC $CFLAGS -o "$OUT/$t" "$HERE/$t.c" "$BUILD/libjpeg.a" -lm
-  echo "built $OUT/$t"
+  if $CC $CFLAGS -o "$OUT/$t" "$HERE/$t.c" "$BUILD/libjpeg.a" -lm; then
+    echo "built $OUT/$t"
+  else
+    echo "FAILED to build $t"; FAILED=1
+  fi
 done
+exit $FAILED

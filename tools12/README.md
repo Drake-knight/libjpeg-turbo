@@ -39,23 +39,58 @@ ifast forward DCTs, for inputs in [-34816, 30719], and fails if it exceeds the
 bounds documented in simd/x86_64/jquanti12-avx2.asm.
 
 
-quant12_bench
--------------
+quant12_bench, dsample12_bench, idct12_bench
+--------------------------------------------
 
-Microbenchmark of C `quantize()` vs. `jsimd12_quantize_avx2()` on real DCT
-blocks from a PPM image:
+Microbenchmarks of the C implementations vs. the SIMD modules on real data:
 
     quant12_bench <image.ppm> <quality> <islow|ifast> [pool_blocks]
+    dsample12_bench <image.ppm>
+    idct12_bench <12-bit.jpg> [pool_blocks]
 
 Unlike a WITH_PROFILE build of the library, which reads the clock around every
 64-coefficient block, it reads the clock once per pass over the block pool.
 It also reports the cost of one such clock read.
 
 
+idct12_test
+-----------
+
+Bit-exactness test for the 12-bit accurate integer IDCT.  A decompressor is
+started on a real 12-bit JPEG image (so the real 12-bit range limit table is
+used), and each block is processed by `jpeg12_idct_islow()`, by the library's
+SIMD wrapper (`jsimd12_idct_islow()`, which falls back to C for out-of-range
+blocks), and by the SIMD module itself.  It checks that the wrapper matches C
+for every block, that the SIMD module accepts a block if and only if every
+dequantized coefficient is within +/-32767 (and then matches C), that it
+stores nothing when it declines a block, and that no sample outside the 8x8
+output region is modified.  Cases include the library's quantization tables
+for every quality, all extreme sign patterns at the acceptance threshold, the
+C implementation's zero-AC shortcut patterns, huge (corrupt) coefficients, and
+real coefficient blocks from 12-bit JPEG files:
+
+    idct12_test <12-bit.jpg> [<8-bit.jpg>] [<12-bit.jpg> ...]
+
+An 8-bit JPEG image checks that the SIMD dispatcher declines the 8-bit to
+12-bit (scaling factor 16) decompression mode.
+
+
+dsample12_test
+--------------
+
+Bit-exactness test for the 12-bit h2v2 downsampler against the C
+`h2v2_downsample()` (output rows, extended input rows, and guard samples), for
+widths 1..520 and several large widths, several sampling factors and row
+offsets, and 12-bit, 16-bit, extreme, and constant input data.
+
+
 compress12_diff
 ---------------
 
-libFuzzer differential fuzzer derived from fuzz/compress12.cc.  Every input is
+libFuzzer differential fuzzers (decompress12_diff is derived from
+fuzz/decompress.cc and decompresses fuzzed JPEG images to 12-bit samples,
+which exercises the IDCT fallback for out-of-range coefficients.)
+compress12_diff is derived from fuzz/compress12.cc.  Every input is
 compressed by two TurboJPEG instances, one with SIMD and one with
 `JSIMD_FORCENONE=1`, and the program aborts if the JPEG images differ.  The
 library must be built with `-fsanitize=fuzzer-no-link` and
