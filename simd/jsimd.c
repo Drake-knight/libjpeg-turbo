@@ -1301,6 +1301,25 @@ _jsimd_set_idct_islow(j_decompress_ptr cinfo)
     return JSIMD_MMI;
   }
 #endif
+#elif BITS_IN_JSAMPLE == 12 && SIMD_ARCHITECTURE == X86_64
+  if (sizeof(JCOEF) != 2)
+    return JSIMD_NONE;
+  if (sizeof(JDIMENSION) != 4)
+    return JSIMD_NONE;
+  if (jconst_idct_islow12_avx2[0] != (int)sizeof(ISLOW_MULT_TYPE))
+    return JSIMD_NONE;
+  if (!cinfo->idct)
+    return JSIMD_NONE;
+  /* When decompressing an 8-bit-per-sample JPEG image with 12-bit-per-sample
+     output, _jpeg_idct_islow() multiplies the DCT coefficients by 16.  The
+     SIMD implementation does not support that. */
+  if (cinfo->master->jpeg_data_precision == 8 && cinfo->data_precision == 12)
+    return JSIMD_NONE;
+
+  /* There is only one 12-bit implementation, so _jsimd_idct_islow() calls it
+     directly. */
+  if (cinfo->master->simd_support & JSIMD_AVX2)
+    return JSIMD_AVX2;
 #endif
 
   return JSIMD_NONE;
@@ -1315,6 +1334,15 @@ _jsimd_idct_islow(j_decompress_ptr cinfo, jpeg_component_info *compptr,
 #if BITS_IN_JSAMPLE == 8
   cinfo->idct->idct_simd(compptr->dct_table, coef_block, output_buf,
                          output_col);
+#elif BITS_IN_JSAMPLE == 12 && SIMD_ARCHITECTURE == X86_64
+  /* The SIMD implementation declines blocks with dequantized coefficients
+     outside of the range in which it is exact (which never occur in 12-bit
+     JPEG images that libjpeg-turbo compresses from range-limited samples
+     using quantization values <= 32767.)  Such blocks are processed by the C
+     implementation. */
+  if (!jsimd12_idct_islow_avx2(compptr->dct_table, coef_block, output_buf,
+                               output_col))
+    _jpeg_idct_islow(cinfo, compptr, coef_block, output_buf, output_col);
 #else
   ERREXIT(cinfo, JERR_NOT_COMPILED);
 #endif

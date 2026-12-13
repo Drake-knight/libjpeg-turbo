@@ -71,6 +71,13 @@ implemented as SIMD modules (x86-64 AVX2 only):
   * Integer Quantization (used with both the accurate and the fast integer
     forward DCT)
 
+The following 12-bit-per-sample lossy JPEG decompression algorithm is
+currently implemented as a SIMD module (x86-64 AVX2 only):
+
+- Inverse DCT (see [jddctmgr.c](../src/jddctmgr.c))
+  * Accurate Integer Inverse DCT (not used when decompressing an
+    8-bit-per-sample JPEG image with 12-bit-per-sample output)
+
 Legacy features are features that were designed to work around hardware
 performance limitations that no longer exist.  They generally have little or no
 utility on modern hardware and are retained only for backward compatibility

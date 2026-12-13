@@ -671,8 +671,8 @@ EXTERN(int) jsimd_encode_mcu_AC_refine_prepare_neon
  *
  * Some of the argument types are precision-dependent, so these are declared
  * only when compiling the 12-bit copy of the SIMD dispatcher.  The first
- * element of the constant table of each module that depends on the size of
- * DCTELEM is the size of DCTELEM with which the module was assembled.
+ * element of the constant table of each module that depends on the size of a
+ * C data type is the size with which the module was assembled.
  */
 
 #if BITS_IN_JSAMPLE == 12
@@ -683,6 +683,13 @@ EXTERN(void) jsimd12_h2v2_downsample_avx2
   (JDIMENSION image_width, int max_v_samp_factor, JDIMENSION v_samp_factor,
    JDIMENSION width_in_blocks, J12SAMPARRAY input_data,
    J12SAMPARRAY output_data);
+
+/* Accurate Integer Inverse DCT */
+
+extern const int jconst_idct_islow12_avx2[];
+EXTERN(int) jsimd12_idct_islow_avx2
+  (void *dct_table, JCOEFPTR coef_block, J12SAMPARRAY output_buf,
+   JDIMENSION output_col);
 
 /* Integer Quantization */
 

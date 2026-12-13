@@ -26,6 +26,22 @@ compression performance improves by less than 1%.  (Tested on an Intel Core
 i5-12500H using the 7216x5412 and 6088x4550 16-bit RGB test images from
 imagecompression.info.  Actual mileage may vary.)
 
+3. Added an x86-64 AVX2 SIMD implementation of the accurate integer inverse DCT
+algorithm for 12-bit-per-sample lossy JPEG decompression.  The SIMD
+implementation produces the same output as the C implementation.  Blocks
+containing dequantized DCT coefficients that are outside of the range in which
+the SIMD implementation is exact (which occurs only with corrupt or
+specially-crafted JPEG images or with JPEG images that were compressed from
+samples outside of the range 0-4095 or using quantization values greater than
+32767) are processed by the C implementation, as are 8-bit-per-sample JPEG
+images decompressed with 12-bit-per-sample output.  The 12-bit accurate
+integer inverse DCT is approximately 2.3-2.4x faster when measured with a
+`WITH_PROFILE` build of TJBench and approximately 2.5-2.6x faster when
+measured in isolation, and 12-bit lossy JPEG-to-RGB decompression is
+approximately 15-21% faster.  (Tested on an Intel Core i5-12500H using 12-bit
+JPEG images (quality 75 and 95) generated from the 16-bit RGB test images from
+imagecompression.info.  Actual mileage may vary.)
+
 
 3.2.2
 =====

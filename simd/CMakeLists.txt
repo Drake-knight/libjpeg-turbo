@@ -152,7 +152,8 @@ if(CPU_TYPE STREQUAL "x86_64")
     x86_64/jccolor-avx2.asm x86_64/jcgray-avx2.asm x86_64/jcsample-avx2.asm
     x86_64/jdcolor-avx2.asm x86_64/jdmerge-avx2.asm x86_64/jdsample-avx2.asm
     x86_64/jfdctint-avx2.asm x86_64/jidctint-avx2.asm x86_64/jquanti-avx2.asm
-    x86_64/jcsample12-avx2.asm x86_64/jquanti12-avx2.asm)
+    x86_64/jcsample12-avx2.asm x86_64/jidctint12-avx2.asm
+    x86_64/jquanti12-avx2.asm)
   # The SIMD dispatcher is compiled once for each data precision that has SIMD
   # support.  12-bit-per-sample SIMD support is currently x86-64-only.
   set(JSIMD_SOURCES wrapper/jsimd-8.c wrapper/jsimd-12.c)
