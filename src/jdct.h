@@ -5,6 +5,7 @@
  * Copyright (C) 1994-1996, Thomas G. Lane.
  * libjpeg-turbo Modifications:
  * Copyright (C) 2015, 2022, 2025, D. R. Commander.
+ * Copyright (C) 2026, Vishal Jakhar.
  * For conditions of distribution and use, see the accompanying README.ijg
  * file.
  *
@@ -71,11 +72,16 @@ typedef unsigned long long UDCTELEM2;
  * Each IDCT routine has its own ideas about the best dct_table element type.
  */
 
-typedef MULTIPLIER ISLOW_MULT_TYPE;  /* short or int, whichever is faster */
 #if BITS_IN_JSAMPLE == 8
+typedef MULTIPLIER ISLOW_MULT_TYPE;  /* short or int, whichever is faster */
 typedef MULTIPLIER IFAST_MULT_TYPE;  /* 16 bits is OK, use short if faster */
 #define IFAST_SCALE_BITS  2          /* fractional bits in scale factors */
 #else
+/* MULTIPLIER is short when WITH_SIMD is defined, but 12-bit quantization
+ * table entries can be as large as 65535, so the 12-bit islow multiplier table
+ * always uses int.
+ */
+typedef int ISLOW_MULT_TYPE;
 typedef JLONG IFAST_MULT_TYPE;       /* need 32 bits for scaled quantizers */
 #define IFAST_SCALE_BITS  13         /* fractional bits in scale factors */
 #endif

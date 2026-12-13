@@ -77,6 +77,23 @@
 
 #cmakedefine WITH_SIMDE 0
 
+#elif BITS_IN_JSAMPLE == 12
+
+/* Use accelerated SIMD routines for 12-bit-per-sample lossy JPEG compression
+   and decompression.  (Currently only available for x86-64.)  NOTE: In
+   source files that are compiled for 12-bit data precision, WITH_SIMD only
+   enables the SIMD dispatchers.  Anything else that depends on WITH_SIMD
+   (such as MULTIPLIER or the 8-bit definition of DCTELEM) may only be used by
+   8-bit code, so that enabling 12-bit SIMD extensions never changes 12-bit
+   data types or algorithms. */
+#cmakedefine WITH_SIMD12 1
+
+#ifdef WITH_SIMD12
+#define WITH_SIMD  1
+
+#define SIMD_ARCHITECTURE  @SIMD_ARCHITECTURE@
+#endif
+
 #endif
 
 #cmakedefine WITH_PROFILE

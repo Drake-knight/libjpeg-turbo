@@ -9,6 +9,7 @@
  *                     Author:  Zhiyuan Tan
  * Copyright (C) 2025, Samsung Electronics Co., Ltd.
  *                     Author:  Filip Wasil
+ * Copyright (C) 2026, Vishal Jakhar.
  *
  * This software is provided 'as-is', without any express or implied
  * warranty.  In no event will the authors be held liable for any damages
@@ -664,3 +665,95 @@ EXTERN(void) jsimd_encode_mcu_AC_first_prepare_neon
 EXTERN(int) jsimd_encode_mcu_AC_refine_prepare_neon
   (const JCOEF *block, const int *jpeg_natural_order_start, int Sl, int Al,
    UJCOEF *absvalues, size_t *bits);
+
+
+/* 12-bit-per-sample SIMD extensions
+ *
+ * Some of the argument types are precision-dependent, so these are declared
+ * only when compiling the 12-bit copy of the SIMD dispatcher.  The first
+ * element of the constant table of each module that depends on the size of a
+ * C data type is the size with which the module was assembled.
+ */
+
+#if BITS_IN_JSAMPLE == 12
+
+/* RGB & extended RGB -> YCC Colorspace Conversion */
+
+EXTERN(void) jsimd12_rgb_ycc_convert_avx2
+  (JDIMENSION img_width, J12SAMPARRAY input_buf, J12SAMPIMAGE output_buf,
+   JDIMENSION output_row, int num_rows);
+EXTERN(void) jsimd12_extrgb_ycc_convert_avx2
+  (JDIMENSION img_width, J12SAMPARRAY input_buf, J12SAMPIMAGE output_buf,
+   JDIMENSION output_row, int num_rows);
+EXTERN(void) jsimd12_extrgbx_ycc_convert_avx2
+  (JDIMENSION img_width, J12SAMPARRAY input_buf, J12SAMPIMAGE output_buf,
+   JDIMENSION output_row, int num_rows);
+EXTERN(void) jsimd12_extbgr_ycc_convert_avx2
+  (JDIMENSION img_width, J12SAMPARRAY input_buf, J12SAMPIMAGE output_buf,
+   JDIMENSION output_row, int num_rows);
+EXTERN(void) jsimd12_extbgrx_ycc_convert_avx2
+  (JDIMENSION img_width, J12SAMPARRAY input_buf, J12SAMPIMAGE output_buf,
+   JDIMENSION output_row, int num_rows);
+EXTERN(void) jsimd12_extxbgr_ycc_convert_avx2
+  (JDIMENSION img_width, J12SAMPARRAY input_buf, J12SAMPIMAGE output_buf,
+   JDIMENSION output_row, int num_rows);
+EXTERN(void) jsimd12_extxrgb_ycc_convert_avx2
+  (JDIMENSION img_width, J12SAMPARRAY input_buf, J12SAMPIMAGE output_buf,
+   JDIMENSION output_row, int num_rows);
+
+/* YCC -> RGB & extended RGB Colorspace Conversion */
+
+EXTERN(void) jsimd12_ycc_rgb_convert_avx2
+  (JDIMENSION out_width, J12SAMPIMAGE input_buf, JDIMENSION input_row,
+   J12SAMPARRAY output_buf, int num_rows);
+EXTERN(void) jsimd12_ycc_extrgb_convert_avx2
+  (JDIMENSION out_width, J12SAMPIMAGE input_buf, JDIMENSION input_row,
+   J12SAMPARRAY output_buf, int num_rows);
+EXTERN(void) jsimd12_ycc_extrgbx_convert_avx2
+  (JDIMENSION out_width, J12SAMPIMAGE input_buf, JDIMENSION input_row,
+   J12SAMPARRAY output_buf, int num_rows);
+EXTERN(void) jsimd12_ycc_extbgr_convert_avx2
+  (JDIMENSION out_width, J12SAMPIMAGE input_buf, JDIMENSION input_row,
+   J12SAMPARRAY output_buf, int num_rows);
+EXTERN(void) jsimd12_ycc_extbgrx_convert_avx2
+  (JDIMENSION out_width, J12SAMPIMAGE input_buf, JDIMENSION input_row,
+   J12SAMPARRAY output_buf, int num_rows);
+EXTERN(void) jsimd12_ycc_extxbgr_convert_avx2
+  (JDIMENSION out_width, J12SAMPIMAGE input_buf, JDIMENSION input_row,
+   J12SAMPARRAY output_buf, int num_rows);
+EXTERN(void) jsimd12_ycc_extxrgb_convert_avx2
+  (JDIMENSION out_width, J12SAMPIMAGE input_buf, JDIMENSION input_row,
+   J12SAMPARRAY output_buf, int num_rows);
+
+/* Downsampling */
+
+EXTERN(void) jsimd12_h2v2_downsample_avx2
+  (JDIMENSION image_width, int max_v_samp_factor, JDIMENSION v_samp_factor,
+   JDIMENSION width_in_blocks, J12SAMPARRAY input_data,
+   J12SAMPARRAY output_data);
+
+/* Fancy Upsampling */
+
+EXTERN(void) jsimd12_h2v2_fancy_upsample_avx2
+  (int max_v_samp_factor, JDIMENSION downsampled_width,
+   J12SAMPARRAY input_data, J12SAMPARRAY *output_data_ptr);
+
+/* Accurate Integer Forward DCT */
+
+extern const int jconst_fdct_islow12_avx2[];
+EXTERN(int) jsimd12_fdct_islow_avx2(DCTELEM *data);
+
+/* Accurate Integer Inverse DCT */
+
+extern const int jconst_idct_islow12_avx2[];
+EXTERN(int) jsimd12_idct_islow_avx2
+  (void *dct_table, JCOEFPTR coef_block, J12SAMPARRAY output_buf,
+   JDIMENSION output_col);
+
+/* Integer Quantization */
+
+extern const int jconst_quantize12_avx2[];
+EXTERN(void) jsimd12_quantize_avx2
+  (JCOEFPTR coef_block, DCTELEM *divisors, DCTELEM *workspace);
+
+#endif

@@ -639,6 +639,7 @@ message(STATUS "CMAKE_EXECUTABLE_SUFFIX = ${CMAKE_EXECUTABLE_SUFFIX}")
 
 add_custom_target(wrappers COMMAND ${CMAKE_COMMAND}
  -DSOURCE_DIR=${CMAKE_SOURCE_DIR}/src/wrapper
+ -DSIMD_SOURCE_DIR=${CMAKE_SOURCE_DIR}/simd/wrapper
  -P ${CMAKE_CURRENT_SOURCE_DIR}/cmakescripts/GenerateWrappers.cmake)
 
 set(JPEG_SOURCES src/jcapimin.c
@@ -695,6 +696,9 @@ if(WITH_ARITH_DEC)
   set(JPEG_SOURCES ${JPEG_SOURCES} src/jdarith.c)
 endif()
 
+# simd/CMakeLists.txt sets this if SIMD extensions are available for 12-bit
+# data precision.
+set(WITH_SIMD12 0)
 if(WITH_SIMD)
   add_subdirectory(simd)
 else()
@@ -709,6 +713,9 @@ configure_file(src/jconfigint.h.in jconfigint.h)
 
 if(WITH_SIMD)
   message(STATUS "SIMD extensions: ${SIMD_ARCHITECTURE} (WITH_SIMD = ${WITH_SIMD})")
+  if(WITH_SIMD12)
+    message(STATUS "SIMD extensions for 12-bit data precision: ${SIMD_ARCHITECTURE}")
+  endif()
   if(MSVC_IDE OR XCODE)
     set_source_files_properties(${SIMD_OBJS} PROPERTIES GENERATED 1)
   endif()

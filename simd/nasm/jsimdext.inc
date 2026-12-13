@@ -6,6 +6,7 @@
 ; Copyright (C) 2018, Matthieu Darbois.
 ; Copyright (C) 2018, Matthias Räncker.
 ; Copyright (C) 2023, Aliaksiej Kandracienka.
+; Copyright (C) 2026, Vishal Jakhar.
 ;
 ; Based on the x86 SIMD extension for IJG JPEG library - version 1.02
 ;
@@ -452,6 +453,18 @@ const_base:
 %if %1 > 3
     movaps      XMMWORD [rsp + 3 * SIZEOF_XMMWORD], xmm11
 %endif
+%if %1 > 4
+    movaps      XMMWORD [rsp + 4 * SIZEOF_XMMWORD], xmm12
+%endif
+%if %1 > 5
+    movaps      XMMWORD [rsp + 5 * SIZEOF_XMMWORD], xmm13
+%endif
+%if %1 > 6
+    movaps      XMMWORD [rsp + 6 * SIZEOF_XMMWORD], xmm14
+%endif
+%if %1 > 7
+    movaps      XMMWORD [rsp + 7 * SIZEOF_XMMWORD], xmm15
+%endif
 %endmacro
 
 %imacro POP_XMM 1
@@ -464,6 +477,18 @@ const_base:
 %endif
 %if %1 > 3
     movaps      xmm11, XMMWORD [rsp + 3 * SIZEOF_XMMWORD]
+%endif
+%if %1 > 4
+    movaps      xmm12, XMMWORD [rsp + 4 * SIZEOF_XMMWORD]
+%endif
+%if %1 > 5
+    movaps      xmm13, XMMWORD [rsp + 5 * SIZEOF_XMMWORD]
+%endif
+%if %1 > 6
+    movaps      xmm14, XMMWORD [rsp + 6 * SIZEOF_XMMWORD]
+%endif
+%if %1 > 7
+    movaps      xmm15, XMMWORD [rsp + 7 * SIZEOF_XMMWORD]
 %endif
     add         rsp, %1 * SIZEOF_XMMWORD
 %endmacro

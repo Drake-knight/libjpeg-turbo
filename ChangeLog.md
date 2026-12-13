@@ -1,3 +1,93 @@
+3.3 Evolving
+============
+
+### Significant changes relative to 3.2.x:
+
+1. Added an x86-64 AVX2 SIMD implementation of the integer quantization
+algorithm for 12-bit-per-sample lossy JPEG compression, along with the
+infrastructure necessary to accelerate 12-bit-per-sample lossy JPEG algorithms
+using SIMD instructions.  The SIMD implementation produces the same output as
+the C implementation.  12-bit integer quantization is approximately 4.7-6.5x
+faster when measured with a `WITH_PROFILE` build of TJBench and approximately
+22-32x faster when measured in isolation, and 12-bit RGB-to-lossy JPEG
+compression is approximately 29-65% (avg. 47%) faster.  (Tested on an Intel
+Core i5-12500H using the 7216x5412 and 6088x4550 16-bit RGB test images from
+imagecompression.info.  Actual mileage may vary.)
+
+2. Added an x86-64 AVX2 SIMD implementation of the h2v2 (4:2:0) downsampling
+algorithm for 12-bit-per-sample lossy JPEG compression.  The SIMD
+implementation produces the same output as the C implementation, even with
+input samples outside of the 12-bit range.  Downsampling is approximately 3.3x
+faster when measured with a `WITH_PROFILE` build of TJBench (which includes the
+full-resolution luminance component) and approximately 1.9-2.1x (data in main
+memory) to 4.2-6.0x (data in cache) faster when measured in isolation.
+Downsampling accounts for only about 1% of 12-bit compression time, so overall
+compression performance improves by less than 1%.  (Tested on an Intel Core
+i5-12500H using the 7216x5412 and 6088x4550 16-bit RGB test images from
+imagecompression.info.  Actual mileage may vary.)
+
+3. Added an x86-64 AVX2 SIMD implementation of the accurate integer inverse DCT
+algorithm for 12-bit-per-sample lossy JPEG decompression.  The SIMD
+implementation produces the same output as the C implementation.  Blocks
+containing dequantized DCT coefficients that are outside of the range in which
+the SIMD implementation is exact (which occurs only with corrupt or
+specially-crafted JPEG images or with JPEG images that were compressed from
+samples outside of the range 0-4095 or using quantization values greater than
+32767) are processed by the C implementation, as are 8-bit-per-sample JPEG
+images decompressed with 12-bit-per-sample output.  The 12-bit accurate
+integer inverse DCT is approximately 2.3-2.4x faster when measured with a
+`WITH_PROFILE` build of TJBench and approximately 2.5-2.6x faster when
+measured in isolation, and 12-bit lossy JPEG-to-RGB decompression is
+approximately 15-21% faster.  (Tested on an Intel Core i5-12500H using 12-bit
+JPEG images (quality 75 and 95) generated from the 16-bit RGB test images from
+imagecompression.info.  Actual mileage may vary.)
+
+4. Added an x86-64 AVX2 SIMD implementation of the accurate integer forward DCT
+algorithm for 12-bit-per-sample lossy JPEG compression.  The SIMD
+implementation produces the same output as the C implementation.  Blocks
+containing samples that are outside of the range in which the SIMD
+implementation is exact (which can occur only if the samples are outside of
+the range 0-4095, i.e. if they were not range-limited) are processed by the C
+implementation.  The 12-bit accurate integer forward DCT is approximately
+1.75x faster when measured with a `WITH_PROFILE` build of TJBench and
+approximately 1.9-2.0x faster when measured in isolation, and 12-bit
+RGB-to-lossy JPEG compression is approximately 3-4.5% faster.  (Tested on an
+Intel Core i5-12500H using the 7216x5412, 6088x4550, and 3008x2000 16-bit RGB
+test images from imagecompression.info (quality 75 and 95, 4:2:0 subsampling.)
+Actual mileage may vary.)
+
+
+5. Added an x86-64 AVX2 SIMD implementation of RGB-to-YCbCr color conversion
+for 12-bit-per-sample lossy JPEG compression, for all RGB pixel formats.  The
+SIMD implementation produces the same output as the C implementation,
+including with input samples outside of the range 0-4095 (which both
+implementations mask to 12 bits.)  12-bit RGB-to-YCbCr color conversion is
+approximately 3.5x faster when measured with a `WITH_PROFILE` build of
+TJBench, and 12-bit RGB-to-lossy JPEG compression is approximately 5% faster.
+(Tested on an Intel Core i5-12500H using the 7216x5412 16-bit RGB test image
+from imagecompression.info (quality 75, 4:2:0 subsampling.)  Actual mileage
+may vary.)
+
+6. Added an x86-64 AVX2 SIMD implementation of YCbCr-to-RGB color conversion
+for 12-bit-per-sample lossy JPEG decompression, for all RGB pixel formats.
+The SIMD implementation produces the same output as the C implementation.
+12-bit YCbCr-to-RGB color conversion is approximately 2.4x faster when
+measured with a `WITH_PROFILE` build of TJBench, and 12-bit lossy
+JPEG-to-RGB decompression is approximately 5% faster.  (Tested on an Intel
+Core i5-12500H using a 12-bit JPEG image (quality 75, 4:2:0 subsampling)
+generated from the 7216x5412 16-bit RGB test image from imagecompression.info.
+Actual mileage may vary.)
+
+7. Added an x86-64 AVX2 SIMD implementation of the h2v2 (4:2:0) fancy
+upsampling algorithm for 12-bit-per-sample lossy JPEG decompression.  The
+SIMD implementation produces the same output as the C implementation.  12-bit
+h2v2 fancy upsampling is approximately 7x faster when measured with a
+`WITH_PROFILE` build of TJBench, and 12-bit lossy JPEG-to-RGB decompression
+of images with 4:2:0 subsampling is approximately 9% faster.  (Tested on an
+Intel Core i5-12500H using a 12-bit JPEG image (quality 75, 4:2:0
+subsampling) generated from the 7216x5412 16-bit RGB test image from
+imagecompression.info.  Actual mileage may vary.)
+
 3.2.2
 =====
 

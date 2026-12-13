@@ -11,6 +11,7 @@
  * Copyright (C) 2018, Matthias Räncker.
  * Copyright (C) 2020, Arm Limited.
  * Copyright (C) 2022, Felix Hanau.
+ * Copyright (C) 2026, Vishal Jakhar.
  * For conditions of distribution and use, see the accompanying README.ijg
  * file.
  *
@@ -30,7 +31,7 @@
 #include "jinclude.h"
 #include "jpeglib.h"
 #ifdef WITH_SIMD
-#include "../simd/jsimd.h"
+#include "../simd/jsimdhuff.h"
 #endif
 #include "jchuff.h"             /* Declarations shared with jc*huff.c */
 #include <limits.h>

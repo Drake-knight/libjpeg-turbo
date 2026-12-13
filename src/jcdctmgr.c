@@ -7,6 +7,7 @@
  * Copyright (C) 1999-2006, MIYASAKA Masaru.
  * Copyright 2009 Pierre Ossman <ossman@cendio.se> for Cendio AB
  * Copyright (C) 2011, 2014-2015, 2022, 2024-2026, D. R. Commander.
+ * Copyright (C) 2026, Vishal Jakhar.
  * For conditions of distribution and use, see the accompanying README.ijg
  * file.
  *
@@ -448,6 +449,11 @@ quantize(JCOEFPTR coef_block, DCTELEM *divisors, DCTELEM *workspace)
 
 #else
 
+  /* NOTE: The x86-64 AVX2 implementation of this function
+   * (simd/x86_64/jquanti12-avx2.asm) relies on the range of the values
+   * produced by the integer forward DCT methods.  If those methods are
+   * modified, then the bound documented in that file must be re-verified.
+   */
   register DCTELEM qval;
 
   for (i = 0; i < DCTSIZE2; i++) {
@@ -688,7 +694,7 @@ _jinit_forward_dct(j_compress_ptr cinfo)
   case JDCT_ISLOW:
     fdct->pub._forward_DCT = forward_DCT;
 #ifdef WITH_SIMD
-    if (!jsimd_set_fdct_islow(cinfo, &fdct->dct))
+    if (!_jsimd_set_fdct_islow(cinfo, &fdct->dct))
 #endif
       fdct->dct = _jpeg_fdct_islow;
     break;
@@ -697,7 +703,7 @@ _jinit_forward_dct(j_compress_ptr cinfo)
   case JDCT_IFAST:
     fdct->pub._forward_DCT = forward_DCT;
 #ifdef WITH_SIMD
-    if (!jsimd_set_fdct_ifast(cinfo, &fdct->dct))
+    if (!_jsimd_set_fdct_ifast(cinfo, &fdct->dct))
 #endif
       fdct->dct = _jpeg_fdct_ifast;
     break;
@@ -706,7 +712,7 @@ _jinit_forward_dct(j_compress_ptr cinfo)
   case JDCT_FLOAT:
     fdct->pub._forward_DCT = forward_DCT_float;
 #ifdef WITH_SIMD
-    if (!jsimd_set_fdct_float(cinfo, &fdct->float_dct))
+    if (!_jsimd_set_fdct_float(cinfo, &fdct->float_dct))
 #endif
       fdct->float_dct = jpeg_fdct_float;
     break;
@@ -726,11 +732,11 @@ _jinit_forward_dct(j_compress_ptr cinfo)
 #endif
 #if defined(DCT_ISLOW_SUPPORTED) || defined(DCT_IFAST_SUPPORTED)
 #ifdef WITH_SIMD
-    if (!jsimd_set_convsamp(cinfo, &fdct->convsamp))
+    if (!_jsimd_set_convsamp(cinfo, &fdct->convsamp))
 #endif
       fdct->convsamp = convsamp;
 #ifdef WITH_SIMD
-    if (!jsimd_set_quantize(cinfo, &fdct->quantize))
+    if (!_jsimd_set_quantize(cinfo, &fdct->quantize))
 #endif
       fdct->quantize = quantize;
     break;
@@ -738,11 +744,11 @@ _jinit_forward_dct(j_compress_ptr cinfo)
 #ifdef DCT_FLOAT_SUPPORTED
   case JDCT_FLOAT:
 #ifdef WITH_SIMD
-    if (!jsimd_set_convsamp_float(cinfo, &fdct->float_convsamp))
+    if (!_jsimd_set_convsamp_float(cinfo, &fdct->float_convsamp))
 #endif
       fdct->float_convsamp = convsamp_float;
 #ifdef WITH_SIMD
-    if (!jsimd_set_quantize_float(cinfo, &fdct->float_quantize))
+    if (!_jsimd_set_quantize_float(cinfo, &fdct->float_quantize))
 #endif
       fdct->float_quantize = quantize_float;
     break;

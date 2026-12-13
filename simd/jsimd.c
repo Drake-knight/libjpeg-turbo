@@ -9,6 +9,7 @@
  * Copyright (C) 2020, Arm Limited.
  * Copyright (C) 2025, Samsung Electronics Co., Ltd.
  *                     Author:  Filip Wasil
+ * Copyright (C) 2026, Vishal Jakhar.
  *
  * This software is provided 'as-is', without any express or implied
  * warranty.  In no event will the authors be held liable for any damages
@@ -28,10 +29,19 @@
  *
  * This file contains the interface between the "normal" portions
  * of the library and the SIMD implementations.
+ *
+ * This file is compiled once for each data precision that has SIMD support on
+ * the target platform (see the wrappers in simd/wrapper/), so the names and
+ * types of precision-dependent dispatchers are prefixed with an underscore
+ * (see src/jsamplecomp.h.)  The dispatchers for which no SIMD implementation
+ * exists at a particular data precision always return JSIMD_NONE at that data
+ * precision, so the corresponding wrapper functions should never be called.
+ * If they are, they throw JERR_NOT_COMPILED.
  */
 
 #include "jsimddct.h"
 #include "jsimd.h"
+#include "jsimdhuff.h"
 #include "jsimdint.h"
 
 #if SIMD_ARCHITECTURE == X86_64 || SIMD_ARCHITECTURE == I386
@@ -114,12 +124,11 @@ init_simd(j_common_ptr cinfo)
 
 
 HIDDEN unsigned int
-jsimd_set_rgb_ycc(j_compress_ptr cinfo)
+_jsimd_set_rgb_ycc(j_compress_ptr cinfo)
 {
   init_simd((j_common_ptr)cinfo);
 
-  if (BITS_IN_JSAMPLE != 8)
-    return JSIMD_NONE;
+#if BITS_IN_JSAMPLE == 8
   if (sizeof(JDIMENSION) != 4)
     return JSIMD_NONE;
   if ((RGB_PIXELSIZE != 3) && (RGB_PIXELSIZE != 4))
@@ -165,18 +174,28 @@ jsimd_set_rgb_ycc(j_compress_ptr cinfo)
     return JSIMD_MMI;
   }
 #endif
+#elif BITS_IN_JSAMPLE == 12 && SIMD_ARCHITECTURE == X86_64
+  if (sizeof(JDIMENSION) != 4)
+    return JSIMD_NONE;
+  if ((RGB_PIXELSIZE != 3) && (RGB_PIXELSIZE != 4))
+    return JSIMD_NONE;
+
+  /* _jsimd_color_convert() selects the implementation for the input
+     colorspace. */
+  if (cinfo->master->simd_support & JSIMD_AVX2)
+    return JSIMD_AVX2;
+#endif
 
   return JSIMD_NONE;
 }
 
 
 HIDDEN unsigned int
-jsimd_set_rgb_gray(j_compress_ptr cinfo)
+_jsimd_set_rgb_gray(j_compress_ptr cinfo)
 {
   init_simd((j_common_ptr)cinfo);
 
-  if (BITS_IN_JSAMPLE != 8)
-    return JSIMD_NONE;
+#if BITS_IN_JSAMPLE == 8
   if (sizeof(JDIMENSION) != 4)
     return JSIMD_NONE;
   if ((RGB_PIXELSIZE != 3) && (RGB_PIXELSIZE != 4))
@@ -222,27 +241,70 @@ jsimd_set_rgb_gray(j_compress_ptr cinfo)
     return JSIMD_MMI;
   }
 #endif
+#endif
 
   return JSIMD_NONE;
 }
 
 
 HIDDEN void
-jsimd_color_convert(j_compress_ptr cinfo, JSAMPARRAY input_buf,
-                    JSAMPIMAGE output_buf, JDIMENSION output_row, int num_rows)
+_jsimd_color_convert(j_compress_ptr cinfo, _JSAMPARRAY input_buf,
+                     _JSAMPIMAGE output_buf, JDIMENSION output_row,
+                     int num_rows)
 {
+#if BITS_IN_JSAMPLE == 8
   cinfo->cconvert->color_convert_simd(cinfo->image_width, input_buf,
                                       output_buf, output_row, num_rows);
+#elif BITS_IN_JSAMPLE == 12 && SIMD_ARCHITECTURE == X86_64
+  /* The 12-bit dispatchers select a SIMD color converter only for RGB to
+     YCbCr conversion (_jsimd_set_rgb_ycc()), so this is called only for that
+     conversion.  The functions are called directly, since their argument
+     types differ from those of color_convert_simd. */
+  switch (cinfo->in_color_space) {
+  case JCS_EXT_RGB:
+    jsimd12_extrgb_ycc_convert_avx2(cinfo->image_width, input_buf, output_buf,
+                                    output_row, num_rows);
+    break;
+  case JCS_EXT_RGBX:
+  case JCS_EXT_RGBA:
+    jsimd12_extrgbx_ycc_convert_avx2(cinfo->image_width, input_buf,
+                                     output_buf, output_row, num_rows);
+    break;
+  case JCS_EXT_BGR:
+    jsimd12_extbgr_ycc_convert_avx2(cinfo->image_width, input_buf, output_buf,
+                                    output_row, num_rows);
+    break;
+  case JCS_EXT_BGRX:
+  case JCS_EXT_BGRA:
+    jsimd12_extbgrx_ycc_convert_avx2(cinfo->image_width, input_buf,
+                                     output_buf, output_row, num_rows);
+    break;
+  case JCS_EXT_XBGR:
+  case JCS_EXT_ABGR:
+    jsimd12_extxbgr_ycc_convert_avx2(cinfo->image_width, input_buf,
+                                     output_buf, output_row, num_rows);
+    break;
+  case JCS_EXT_XRGB:
+  case JCS_EXT_ARGB:
+    jsimd12_extxrgb_ycc_convert_avx2(cinfo->image_width, input_buf,
+                                     output_buf, output_row, num_rows);
+    break;
+  default:
+    jsimd12_rgb_ycc_convert_avx2(cinfo->image_width, input_buf, output_buf,
+                                 output_row, num_rows);
+  }
+#else
+  ERREXIT(cinfo, JERR_NOT_COMPILED);
+#endif
 }
 
 
 HIDDEN unsigned int
-jsimd_set_ycc_rgb(j_decompress_ptr cinfo)
+_jsimd_set_ycc_rgb(j_decompress_ptr cinfo)
 {
   init_simd((j_common_ptr)cinfo);
 
-  if (BITS_IN_JSAMPLE != 8)
-    return JSIMD_NONE;
+#if BITS_IN_JSAMPLE == 8
   if (sizeof(JDIMENSION) != 4)
     return JSIMD_NONE;
   if ((RGB_PIXELSIZE != 3) && (RGB_PIXELSIZE != 4))
@@ -288,19 +350,29 @@ jsimd_set_ycc_rgb(j_decompress_ptr cinfo)
     return JSIMD_MMI;
   }
 #endif
+#elif BITS_IN_JSAMPLE == 12 && SIMD_ARCHITECTURE == X86_64
+  if (sizeof(JDIMENSION) != 4)
+    return JSIMD_NONE;
+  if ((RGB_PIXELSIZE != 3) && (RGB_PIXELSIZE != 4))
+    return JSIMD_NONE;
+
+  /* _jsimd_color_deconvert() selects the implementation for the output
+     colorspace. */
+  if (cinfo->master->simd_support & JSIMD_AVX2)
+    return JSIMD_AVX2;
+#endif
 
   return JSIMD_NONE;
 }
 
 
 HIDDEN unsigned int
-jsimd_set_ycc_rgb565(j_decompress_ptr cinfo)
+_jsimd_set_ycc_rgb565(j_decompress_ptr cinfo)
 {
+#if BITS_IN_JSAMPLE == 8
 #if SIMD_ARCHITECTURE == ARM64 || SIMD_ARCHITECTURE == ARM
   init_simd((j_common_ptr)cinfo);
 
-  if (BITS_IN_JSAMPLE != 8)
-    return JSIMD_NONE;
   if (sizeof(JDIMENSION) != 4)
     return JSIMD_NONE;
   if (!cinfo->cconvert)
@@ -311,28 +383,70 @@ jsimd_set_ycc_rgb565(j_decompress_ptr cinfo)
     return JSIMD_NEON;
   }
 #endif
+#endif
 
   return JSIMD_NONE;
 }
 
 
 HIDDEN void
-jsimd_color_deconvert(j_decompress_ptr cinfo, JSAMPIMAGE input_buf,
-                      JDIMENSION input_row, JSAMPARRAY output_buf,
-                      int num_rows)
+_jsimd_color_deconvert(j_decompress_ptr cinfo, _JSAMPIMAGE input_buf,
+                       JDIMENSION input_row, _JSAMPARRAY output_buf,
+                       int num_rows)
 {
+#if BITS_IN_JSAMPLE == 8
   cinfo->cconvert->color_convert_simd(cinfo->output_width, input_buf,
                                       input_row, output_buf, num_rows);
+#elif BITS_IN_JSAMPLE == 12 && SIMD_ARCHITECTURE == X86_64
+  /* The 12-bit dispatchers select a SIMD color deconverter only for YCbCr to
+     RGB conversion (_jsimd_set_ycc_rgb()), so this is called only for that
+     conversion.  The functions are called directly, since their argument
+     types differ from those of color_convert_simd. */
+  switch (cinfo->out_color_space) {
+  case JCS_EXT_RGB:
+    jsimd12_ycc_extrgb_convert_avx2(cinfo->output_width, input_buf, input_row,
+                                    output_buf, num_rows);
+    break;
+  case JCS_EXT_RGBX:
+  case JCS_EXT_RGBA:
+    jsimd12_ycc_extrgbx_convert_avx2(cinfo->output_width, input_buf, input_row,
+                                     output_buf, num_rows);
+    break;
+  case JCS_EXT_BGR:
+    jsimd12_ycc_extbgr_convert_avx2(cinfo->output_width, input_buf, input_row,
+                                    output_buf, num_rows);
+    break;
+  case JCS_EXT_BGRX:
+  case JCS_EXT_BGRA:
+    jsimd12_ycc_extbgrx_convert_avx2(cinfo->output_width, input_buf, input_row,
+                                     output_buf, num_rows);
+    break;
+  case JCS_EXT_XBGR:
+  case JCS_EXT_ABGR:
+    jsimd12_ycc_extxbgr_convert_avx2(cinfo->output_width, input_buf, input_row,
+                                     output_buf, num_rows);
+    break;
+  case JCS_EXT_XRGB:
+  case JCS_EXT_ARGB:
+    jsimd12_ycc_extxrgb_convert_avx2(cinfo->output_width, input_buf, input_row,
+                                     output_buf, num_rows);
+    break;
+  default:
+    jsimd12_ycc_rgb_convert_avx2(cinfo->output_width, input_buf, input_row,
+                                 output_buf, num_rows);
+  }
+#else
+  ERREXIT(cinfo, JERR_NOT_COMPILED);
+#endif
 }
 
 
 HIDDEN unsigned int
-jsimd_set_h2v1_downsample(j_compress_ptr cinfo)
+_jsimd_set_h2v1_downsample(j_compress_ptr cinfo)
 {
   init_simd((j_common_ptr)cinfo);
 
-  if (BITS_IN_JSAMPLE != 8)
-    return JSIMD_NONE;
+#if BITS_IN_JSAMPLE == 8
   if (sizeof(JDIMENSION) != 4)
     return JSIMD_NONE;
   if (!cinfo->downsample)
@@ -369,30 +483,34 @@ jsimd_set_h2v1_downsample(j_compress_ptr cinfo)
     return JSIMD_RVV;
   }
 #endif
+#endif
 
   return JSIMD_NONE;
 }
 
 
 HIDDEN void
-jsimd_h2v1_downsample(j_compress_ptr cinfo, jpeg_component_info *compptr,
-                      JSAMPARRAY input_data, JSAMPARRAY output_data)
+_jsimd_h2v1_downsample(j_compress_ptr cinfo, jpeg_component_info *compptr,
+                       _JSAMPARRAY input_data, _JSAMPARRAY output_data)
 {
+#if BITS_IN_JSAMPLE == 8
   cinfo->downsample->h2v1_downsample_simd(cinfo->image_width,
                                           cinfo->max_v_samp_factor,
                                           compptr->v_samp_factor,
                                           compptr->width_in_blocks, input_data,
                                           output_data);
+#else
+  ERREXIT(cinfo, JERR_NOT_COMPILED);
+#endif
 }
 
 
 HIDDEN unsigned int
-jsimd_set_h2v2_downsample(j_compress_ptr cinfo)
+_jsimd_set_h2v2_downsample(j_compress_ptr cinfo)
 {
   init_simd((j_common_ptr)cinfo);
 
-  if (BITS_IN_JSAMPLE != 8)
-    return JSIMD_NONE;
+#if BITS_IN_JSAMPLE == 8
   if (sizeof(JDIMENSION) != 4)
     return JSIMD_NONE;
   if (!cinfo->downsample)
@@ -434,30 +552,49 @@ jsimd_set_h2v2_downsample(j_compress_ptr cinfo)
     return JSIMD_MMI;
   }
 #endif
+#elif BITS_IN_JSAMPLE == 12 && SIMD_ARCHITECTURE == X86_64
+  if (sizeof(JDIMENSION) != 4)
+    return JSIMD_NONE;
+  if (!cinfo->downsample)
+    return JSIMD_NONE;
+
+  /* There is only one 12-bit implementation, so _jsimd_h2v2_downsample()
+     calls it directly. */
+  if (cinfo->master->simd_support & JSIMD_AVX2)
+    return JSIMD_AVX2;
+#endif
 
   return JSIMD_NONE;
 }
 
 
 HIDDEN void
-jsimd_h2v2_downsample(j_compress_ptr cinfo, jpeg_component_info *compptr,
-                      JSAMPARRAY input_data, JSAMPARRAY output_data)
+_jsimd_h2v2_downsample(j_compress_ptr cinfo, jpeg_component_info *compptr,
+                       _JSAMPARRAY input_data, _JSAMPARRAY output_data)
 {
+#if BITS_IN_JSAMPLE == 8
   cinfo->downsample->h2v2_downsample_simd(cinfo->image_width,
                                           cinfo->max_v_samp_factor,
                                           compptr->v_samp_factor,
                                           compptr->width_in_blocks, input_data,
                                           output_data);
+#elif BITS_IN_JSAMPLE == 12 && SIMD_ARCHITECTURE == X86_64
+  jsimd12_h2v2_downsample_avx2(cinfo->image_width, cinfo->max_v_samp_factor,
+                               compptr->v_samp_factor,
+                               compptr->width_in_blocks, input_data,
+                               output_data);
+#else
+  ERREXIT(cinfo, JERR_NOT_COMPILED);
+#endif
 }
 
 
 HIDDEN unsigned int
-jsimd_set_h2v1_upsample(j_decompress_ptr cinfo)
+_jsimd_set_h2v1_upsample(j_decompress_ptr cinfo)
 {
   init_simd((j_common_ptr)cinfo);
 
-  if (BITS_IN_JSAMPLE != 8)
-    return JSIMD_NONE;
+#if BITS_IN_JSAMPLE == 8
   if (sizeof(JDIMENSION) != 4)
     return JSIMD_NONE;
   if (!cinfo->upsample)
@@ -494,28 +631,32 @@ jsimd_set_h2v1_upsample(j_decompress_ptr cinfo)
     return JSIMD_RVV;
   }
 #endif
+#endif
 
   return JSIMD_NONE;
 }
 
 
 HIDDEN void
-jsimd_h2v1_upsample(j_decompress_ptr cinfo, jpeg_component_info *compptr,
-                    JSAMPARRAY input_data, JSAMPARRAY *output_data_ptr)
+_jsimd_h2v1_upsample(j_decompress_ptr cinfo, jpeg_component_info *compptr,
+                     _JSAMPARRAY input_data, _JSAMPARRAY *output_data_ptr)
 {
+#if BITS_IN_JSAMPLE == 8
   cinfo->upsample->h2v1_upsample_simd(cinfo->max_v_samp_factor,
                                       cinfo->output_width, input_data,
                                       output_data_ptr);
+#else
+  ERREXIT(cinfo, JERR_NOT_COMPILED);
+#endif
 }
 
 
 HIDDEN unsigned int
-jsimd_set_h2v2_upsample(j_decompress_ptr cinfo)
+_jsimd_set_h2v2_upsample(j_decompress_ptr cinfo)
 {
   init_simd((j_common_ptr)cinfo);
 
-  if (BITS_IN_JSAMPLE != 8)
-    return JSIMD_NONE;
+#if BITS_IN_JSAMPLE == 8
   if (sizeof(JDIMENSION) != 4)
     return JSIMD_NONE;
   if (!cinfo->upsample)
@@ -552,28 +693,32 @@ jsimd_set_h2v2_upsample(j_decompress_ptr cinfo)
     return JSIMD_RVV;
   }
 #endif
+#endif
 
   return JSIMD_NONE;
 }
 
 
 HIDDEN void
-jsimd_h2v2_upsample(j_decompress_ptr cinfo, jpeg_component_info *compptr,
-                    JSAMPARRAY input_data, JSAMPARRAY *output_data_ptr)
+_jsimd_h2v2_upsample(j_decompress_ptr cinfo, jpeg_component_info *compptr,
+                     _JSAMPARRAY input_data, _JSAMPARRAY *output_data_ptr)
 {
+#if BITS_IN_JSAMPLE == 8
   cinfo->upsample->h2v2_upsample_simd(cinfo->max_v_samp_factor,
                                       cinfo->output_width, input_data,
                                       output_data_ptr);
+#else
+  ERREXIT(cinfo, JERR_NOT_COMPILED);
+#endif
 }
 
 
 HIDDEN unsigned int
-jsimd_set_h2v1_fancy_upsample(j_decompress_ptr cinfo)
+_jsimd_set_h2v1_fancy_upsample(j_decompress_ptr cinfo)
 {
   init_simd((j_common_ptr)cinfo);
 
-  if (BITS_IN_JSAMPLE != 8)
-    return JSIMD_NONE;
+#if BITS_IN_JSAMPLE == 8
   if (sizeof(JDIMENSION) != 4)
     return JSIMD_NONE;
   if (!cinfo->upsample)
@@ -617,28 +762,34 @@ jsimd_set_h2v1_fancy_upsample(j_decompress_ptr cinfo)
     return JSIMD_MMI;
   }
 #endif
+#endif
 
   return JSIMD_NONE;
 }
 
 
 HIDDEN void
-jsimd_h2v1_fancy_upsample(j_decompress_ptr cinfo, jpeg_component_info *compptr,
-                          JSAMPARRAY input_data, JSAMPARRAY *output_data_ptr)
+_jsimd_h2v1_fancy_upsample(j_decompress_ptr cinfo,
+                           jpeg_component_info *compptr,
+                           _JSAMPARRAY input_data,
+                           _JSAMPARRAY *output_data_ptr)
 {
+#if BITS_IN_JSAMPLE == 8
   cinfo->upsample->h2v1_upsample_simd(cinfo->max_v_samp_factor,
                                       compptr->downsampled_width, input_data,
                                       output_data_ptr);
+#else
+  ERREXIT(cinfo, JERR_NOT_COMPILED);
+#endif
 }
 
 
 HIDDEN unsigned int
-jsimd_set_h2v2_fancy_upsample(j_decompress_ptr cinfo)
+_jsimd_set_h2v2_fancy_upsample(j_decompress_ptr cinfo)
 {
   init_simd((j_common_ptr)cinfo);
 
-  if (BITS_IN_JSAMPLE != 8)
-    return JSIMD_NONE;
+#if BITS_IN_JSAMPLE == 8
   if (sizeof(JDIMENSION) != 4)
     return JSIMD_NONE;
   if (!cinfo->upsample)
@@ -682,30 +833,48 @@ jsimd_set_h2v2_fancy_upsample(j_decompress_ptr cinfo)
     return JSIMD_MMI;
   }
 #endif
+#elif BITS_IN_JSAMPLE == 12 && SIMD_ARCHITECTURE == X86_64
+  if (sizeof(JDIMENSION) != 4)
+    return JSIMD_NONE;
+
+  /* There is only one 12-bit implementation, so
+     _jsimd_h2v2_fancy_upsample() calls it directly. */
+  if (cinfo->master->simd_support & JSIMD_AVX2)
+    return JSIMD_AVX2;
+#endif
 
   return JSIMD_NONE;
 }
 
 
 HIDDEN void
-jsimd_h2v2_fancy_upsample(j_decompress_ptr cinfo, jpeg_component_info *compptr,
-                          JSAMPARRAY input_data, JSAMPARRAY *output_data_ptr)
+_jsimd_h2v2_fancy_upsample(j_decompress_ptr cinfo,
+                           jpeg_component_info *compptr,
+                           _JSAMPARRAY input_data,
+                           _JSAMPARRAY *output_data_ptr)
 {
+#if BITS_IN_JSAMPLE == 8
   cinfo->upsample->h2v2_upsample_simd(cinfo->max_v_samp_factor,
                                       compptr->downsampled_width, input_data,
                                       output_data_ptr);
+#elif BITS_IN_JSAMPLE == 12 && SIMD_ARCHITECTURE == X86_64
+  jsimd12_h2v2_fancy_upsample_avx2(cinfo->max_v_samp_factor,
+                                   compptr->downsampled_width, input_data,
+                                   output_data_ptr);
+#else
+  ERREXIT(cinfo, JERR_NOT_COMPILED);
+#endif
 }
 
 
 #if SIMD_ARCHITECTURE == ARM64 || SIMD_ARCHITECTURE == ARM
 
 HIDDEN unsigned int
-jsimd_set_h1v2_fancy_upsample(j_decompress_ptr cinfo)
+_jsimd_set_h1v2_fancy_upsample(j_decompress_ptr cinfo)
 {
   init_simd((j_common_ptr)cinfo);
 
-  if (BITS_IN_JSAMPLE != 8)
-    return JSIMD_NONE;
+#if BITS_IN_JSAMPLE == 8
   if (sizeof(JDIMENSION) != 4)
     return JSIMD_NONE;
   if (!cinfo->upsample)
@@ -715,30 +884,36 @@ jsimd_set_h1v2_fancy_upsample(j_decompress_ptr cinfo)
     cinfo->upsample->h1v2_upsample_simd = jsimd_h1v2_fancy_upsample_neon;
     return JSIMD_NEON;
   }
+#endif
 
   return JSIMD_NONE;
 }
 
 
 HIDDEN void
-jsimd_h1v2_fancy_upsample(j_decompress_ptr cinfo, jpeg_component_info *compptr,
-                          JSAMPARRAY input_data, JSAMPARRAY *output_data_ptr)
+_jsimd_h1v2_fancy_upsample(j_decompress_ptr cinfo,
+                           jpeg_component_info *compptr,
+                           _JSAMPARRAY input_data,
+                           _JSAMPARRAY *output_data_ptr)
 {
+#if BITS_IN_JSAMPLE == 8
   cinfo->upsample->h1v2_upsample_simd(cinfo->max_v_samp_factor,
                                       compptr->downsampled_width, input_data,
                                       output_data_ptr);
+#else
+  ERREXIT(cinfo, JERR_NOT_COMPILED);
+#endif
 }
 
 #endif
 
 
 HIDDEN unsigned int
-jsimd_set_h2v1_merged_upsample(j_decompress_ptr cinfo)
+_jsimd_set_h2v1_merged_upsample(j_decompress_ptr cinfo)
 {
   init_simd((j_common_ptr)cinfo);
 
-  if (BITS_IN_JSAMPLE != 8)
-    return JSIMD_NONE;
+#if BITS_IN_JSAMPLE == 8
   if (sizeof(JDIMENSION) != 4)
     return JSIMD_NONE;
   if (!cinfo->upsample)
@@ -782,27 +957,32 @@ jsimd_set_h2v1_merged_upsample(j_decompress_ptr cinfo)
     return JSIMD_MMI;
   }
 #endif
+#endif
 
   return JSIMD_NONE;
 }
 
 
 HIDDEN void
-jsimd_h2v1_merged_upsample(j_decompress_ptr cinfo, JSAMPIMAGE input_buf,
-                           JDIMENSION in_row_group_ctr, JSAMPARRAY output_buf)
+_jsimd_h2v1_merged_upsample(j_decompress_ptr cinfo, _JSAMPIMAGE input_buf,
+                            JDIMENSION in_row_group_ctr,
+                            _JSAMPARRAY output_buf)
 {
+#if BITS_IN_JSAMPLE == 8
   cinfo->upsample->merged_upsample_simd(cinfo->output_width, input_buf,
                                         in_row_group_ctr, output_buf);
+#else
+  ERREXIT(cinfo, JERR_NOT_COMPILED);
+#endif
 }
 
 
 HIDDEN unsigned int
-jsimd_set_h2v2_merged_upsample(j_decompress_ptr cinfo)
+_jsimd_set_h2v2_merged_upsample(j_decompress_ptr cinfo)
 {
   init_simd((j_common_ptr)cinfo);
 
-  if (BITS_IN_JSAMPLE != 8)
-    return JSIMD_NONE;
+#if BITS_IN_JSAMPLE == 8
   if (sizeof(JDIMENSION) != 4)
     return JSIMD_NONE;
   if (!cinfo->upsample)
@@ -846,27 +1026,32 @@ jsimd_set_h2v2_merged_upsample(j_decompress_ptr cinfo)
     return JSIMD_MMI;
   }
 #endif
+#endif
 
   return JSIMD_NONE;
 }
 
 
 HIDDEN void
-jsimd_h2v2_merged_upsample(j_decompress_ptr cinfo, JSAMPIMAGE input_buf,
-                           JDIMENSION in_row_group_ctr, JSAMPARRAY output_buf)
+_jsimd_h2v2_merged_upsample(j_decompress_ptr cinfo, _JSAMPIMAGE input_buf,
+                            JDIMENSION in_row_group_ctr,
+                            _JSAMPARRAY output_buf)
 {
+#if BITS_IN_JSAMPLE == 8
   cinfo->upsample->merged_upsample_simd(cinfo->output_width, input_buf,
                                         in_row_group_ctr, output_buf);
+#else
+  ERREXIT(cinfo, JERR_NOT_COMPILED);
+#endif
 }
 
 
 HIDDEN unsigned int
-jsimd_set_convsamp(j_compress_ptr cinfo, convsamp_method_ptr *method)
+_jsimd_set_convsamp(j_compress_ptr cinfo, convsamp_method_ptr *method)
 {
   init_simd((j_common_ptr)cinfo);
 
-  if (BITS_IN_JSAMPLE != 8)
-    return JSIMD_NONE;
+#if BITS_IN_JSAMPLE == 8
   if (sizeof(JDIMENSION) != 4)
     return JSIMD_NONE;
   if (sizeof(DCTELEM) != 2)
@@ -903,19 +1088,19 @@ jsimd_set_convsamp(j_compress_ptr cinfo, convsamp_method_ptr *method)
     return JSIMD_RVV;
   }
 #endif
+#endif
 
   return JSIMD_NONE;
 }
 
 
 HIDDEN unsigned int
-jsimd_set_convsamp_float(j_compress_ptr cinfo,
-                         float_convsamp_method_ptr *method)
+_jsimd_set_convsamp_float(j_compress_ptr cinfo,
+                          float_convsamp_method_ptr *method)
 {
   init_simd((j_common_ptr)cinfo);
 
-  if (BITS_IN_JSAMPLE != 8)
-    return JSIMD_NONE;
+#if BITS_IN_JSAMPLE == 8
   if (sizeof(JDIMENSION) != 4)
     return JSIMD_NONE;
   if (sizeof(FAST_FLOAT) != 4)
@@ -937,16 +1122,34 @@ jsimd_set_convsamp_float(j_compress_ptr cinfo,
   }
 #endif
 #endif
+#endif
 
   return JSIMD_NONE;
 }
 
 
+#if BITS_IN_JSAMPLE == 12 && SIMD_ARCHITECTURE == X86_64
+
+/* The SIMD implementation declines blocks containing inputs outside of the
+   range in which it is exact (which occur only if the samples were not
+   range-limited.)  Such blocks are processed by the C implementation. */
+
+METHODDEF(void)
+jsimd12_fdct_islow(DCTELEM *data)
+{
+  if (!jsimd12_fdct_islow_avx2(data))
+    _jpeg_fdct_islow(data);
+}
+
+#endif
+
+
 HIDDEN unsigned int
-jsimd_set_fdct_islow(j_compress_ptr cinfo, forward_DCT_method_ptr *method)
+_jsimd_set_fdct_islow(j_compress_ptr cinfo, forward_DCT_method_ptr *method)
 {
   init_simd((j_common_ptr)cinfo);
 
+#if BITS_IN_JSAMPLE == 8
   if (sizeof(DCTELEM) != 2)
     return JSIMD_NONE;
 
@@ -988,16 +1191,28 @@ jsimd_set_fdct_islow(j_compress_ptr cinfo, forward_DCT_method_ptr *method)
     return JSIMD_MMI;
   }
 #endif
+#elif BITS_IN_JSAMPLE == 12 && SIMD_ARCHITECTURE == X86_64
+  /* The size of DCTELEM (JLONG) is platform-dependent, so make sure that the
+     SIMD module was assembled with the same size. */
+  if (jconst_fdct_islow12_avx2[0] != (int)sizeof(DCTELEM))
+    return JSIMD_NONE;
+
+  if (cinfo->master->simd_support & JSIMD_AVX2) {
+    *method = jsimd12_fdct_islow;
+    return JSIMD_AVX2;
+  }
+#endif
 
   return JSIMD_NONE;
 }
 
 
 HIDDEN unsigned int
-jsimd_set_fdct_ifast(j_compress_ptr cinfo, forward_DCT_method_ptr *method)
+_jsimd_set_fdct_ifast(j_compress_ptr cinfo, forward_DCT_method_ptr *method)
 {
   init_simd((j_common_ptr)cinfo);
 
+#if BITS_IN_JSAMPLE == 8
   if (sizeof(DCTELEM) != 2)
     return JSIMD_NONE;
 
@@ -1034,14 +1249,16 @@ jsimd_set_fdct_ifast(j_compress_ptr cinfo, forward_DCT_method_ptr *method)
     return JSIMD_MMI;
   }
 #endif
+#endif
 
   return JSIMD_NONE;
 }
 
 
 HIDDEN unsigned int
-jsimd_set_fdct_float(j_compress_ptr cinfo, float_DCT_method_ptr *method)
+_jsimd_set_fdct_float(j_compress_ptr cinfo, float_DCT_method_ptr *method)
 {
+#if BITS_IN_JSAMPLE == 8
 #if SIMD_ARCHITECTURE == X86_64 || SIMD_ARCHITECTURE == I386
   init_simd((j_common_ptr)cinfo);
 
@@ -1060,16 +1277,18 @@ jsimd_set_fdct_float(j_compress_ptr cinfo, float_DCT_method_ptr *method)
   }
 #endif
 #endif
+#endif
 
   return JSIMD_NONE;
 }
 
 
 HIDDEN unsigned int
-jsimd_set_quantize(j_compress_ptr cinfo, quantize_method_ptr *method)
+_jsimd_set_quantize(j_compress_ptr cinfo, quantize_method_ptr *method)
 {
   init_simd((j_common_ptr)cinfo);
 
+#if BITS_IN_JSAMPLE == 8
   if (sizeof(JCOEF) != 2)
     return JSIMD_NONE;
   if (sizeof(DCTELEM) != 2)
@@ -1111,17 +1330,31 @@ jsimd_set_quantize(j_compress_ptr cinfo, quantize_method_ptr *method)
     return JSIMD_MMI;
   }
 #endif
+#elif BITS_IN_JSAMPLE == 12 && SIMD_ARCHITECTURE == X86_64
+  if (sizeof(JCOEF) != 2)
+    return JSIMD_NONE;
+  /* The size of DCTELEM (JLONG) is platform-dependent, so make sure that the
+     SIMD module was assembled with the same size. */
+  if (jconst_quantize12_avx2[0] != (int)sizeof(DCTELEM))
+    return JSIMD_NONE;
+
+  if (cinfo->master->simd_support & JSIMD_AVX2) {
+    *method = jsimd12_quantize_avx2;
+    return JSIMD_AVX2;
+  }
+#endif
 
   return JSIMD_NONE;
 }
 
 
 HIDDEN unsigned int
-jsimd_set_quantize_float(j_compress_ptr cinfo,
-                         float_quantize_method_ptr *method)
+_jsimd_set_quantize_float(j_compress_ptr cinfo,
+                          float_quantize_method_ptr *method)
 {
   init_simd((j_common_ptr)cinfo);
 
+#if BITS_IN_JSAMPLE == 8
   if (sizeof(JCOEF) != 2)
     return JSIMD_NONE;
   if (sizeof(FAST_FLOAT) != 4)
@@ -1143,19 +1376,19 @@ jsimd_set_quantize_float(j_compress_ptr cinfo,
   }
 #endif
 #endif
+#endif
 
   return JSIMD_NONE;
 }
 
 
 HIDDEN unsigned int
-jsimd_set_idct_islow(j_decompress_ptr cinfo)
+_jsimd_set_idct_islow(j_decompress_ptr cinfo)
 {
   init_simd((j_common_ptr)cinfo);
 
+#if BITS_IN_JSAMPLE == 8
   if (sizeof(JCOEF) != 2)
-    return JSIMD_NONE;
-  if (BITS_IN_JSAMPLE != 8)
     return JSIMD_NONE;
   if (sizeof(JDIMENSION) != 4)
     return JSIMD_NONE;
@@ -1202,29 +1435,61 @@ jsimd_set_idct_islow(j_decompress_ptr cinfo)
     return JSIMD_MMI;
   }
 #endif
+#elif BITS_IN_JSAMPLE == 12 && SIMD_ARCHITECTURE == X86_64
+  if (sizeof(JCOEF) != 2)
+    return JSIMD_NONE;
+  if (sizeof(JDIMENSION) != 4)
+    return JSIMD_NONE;
+  if (jconst_idct_islow12_avx2[0] != (int)sizeof(ISLOW_MULT_TYPE))
+    return JSIMD_NONE;
+  if (!cinfo->idct)
+    return JSIMD_NONE;
+  /* When decompressing an 8-bit-per-sample JPEG image with 12-bit-per-sample
+     output, _jpeg_idct_islow() multiplies the DCT coefficients by 16.  The
+     SIMD implementation does not support that. */
+  if (cinfo->master->jpeg_data_precision == 8 && cinfo->data_precision == 12)
+    return JSIMD_NONE;
+
+  /* There is only one 12-bit implementation, so _jsimd_idct_islow() calls it
+     directly. */
+  if (cinfo->master->simd_support & JSIMD_AVX2)
+    return JSIMD_AVX2;
+#endif
 
   return JSIMD_NONE;
 }
 
 
 HIDDEN void
-jsimd_idct_islow(j_decompress_ptr cinfo, jpeg_component_info *compptr,
-                 JCOEFPTR coef_block, JSAMPARRAY output_buf,
-                 JDIMENSION output_col)
+_jsimd_idct_islow(j_decompress_ptr cinfo, jpeg_component_info *compptr,
+                  JCOEFPTR coef_block, _JSAMPARRAY output_buf,
+                  JDIMENSION output_col)
 {
+#if BITS_IN_JSAMPLE == 8
   cinfo->idct->idct_simd(compptr->dct_table, coef_block, output_buf,
                          output_col);
+#elif BITS_IN_JSAMPLE == 12 && SIMD_ARCHITECTURE == X86_64
+  /* The SIMD implementation declines blocks with dequantized coefficients
+     outside of the range in which it is exact (which never occur in 12-bit
+     JPEG images that libjpeg-turbo compresses from range-limited samples
+     using quantization values <= 32767.)  Such blocks are processed by the C
+     implementation. */
+  if (!jsimd12_idct_islow_avx2(compptr->dct_table, coef_block, output_buf,
+                               output_col))
+    _jpeg_idct_islow(cinfo, compptr, coef_block, output_buf, output_col);
+#else
+  ERREXIT(cinfo, JERR_NOT_COMPILED);
+#endif
 }
 
 
 HIDDEN unsigned int
-jsimd_set_idct_ifast(j_decompress_ptr cinfo)
+_jsimd_set_idct_ifast(j_decompress_ptr cinfo)
 {
   init_simd((j_common_ptr)cinfo);
 
+#if BITS_IN_JSAMPLE == 8
   if (sizeof(JCOEF) != 2)
-    return JSIMD_NONE;
-  if (BITS_IN_JSAMPLE != 8)
     return JSIMD_NONE;
   if (sizeof(JDIMENSION) != 4)
     return JSIMD_NONE;
@@ -1268,30 +1533,34 @@ jsimd_set_idct_ifast(j_decompress_ptr cinfo)
     return JSIMD_MMI;
   }
 #endif
+#endif
 
   return JSIMD_NONE;
 }
 
 
 HIDDEN void
-jsimd_idct_ifast(j_decompress_ptr cinfo, jpeg_component_info *compptr,
-                 JCOEFPTR coef_block, JSAMPARRAY output_buf,
-                 JDIMENSION output_col)
+_jsimd_idct_ifast(j_decompress_ptr cinfo, jpeg_component_info *compptr,
+                  JCOEFPTR coef_block, _JSAMPARRAY output_buf,
+                  JDIMENSION output_col)
 {
+#if BITS_IN_JSAMPLE == 8
   cinfo->idct->idct_simd(compptr->dct_table, coef_block, output_buf,
                          output_col);
+#else
+  ERREXIT(cinfo, JERR_NOT_COMPILED);
+#endif
 }
 
 
 HIDDEN unsigned int
-jsimd_set_idct_float(j_decompress_ptr cinfo)
+_jsimd_set_idct_float(j_decompress_ptr cinfo)
 {
+#if BITS_IN_JSAMPLE == 8
 #if SIMD_ARCHITECTURE == X86_64 || SIMD_ARCHITECTURE == I386
   init_simd((j_common_ptr)cinfo);
 
   if (sizeof(JCOEF) != 2)
-    return JSIMD_NONE;
-  if (BITS_IN_JSAMPLE != 8)
     return JSIMD_NONE;
   if (sizeof(JDIMENSION) != 4)
     return JSIMD_NONE;
@@ -1319,29 +1588,33 @@ jsimd_set_idct_float(j_decompress_ptr cinfo)
   }
 #endif
 #endif
+#endif
 
   return JSIMD_NONE;
 }
 
 
 HIDDEN void
-jsimd_idct_float(j_decompress_ptr cinfo, jpeg_component_info *compptr,
-                 JCOEFPTR coef_block, JSAMPARRAY output_buf,
-                 JDIMENSION output_col)
+_jsimd_idct_float(j_decompress_ptr cinfo, jpeg_component_info *compptr,
+                  JCOEFPTR coef_block, _JSAMPARRAY output_buf,
+                  JDIMENSION output_col)
 {
+#if BITS_IN_JSAMPLE == 8
   cinfo->idct->idct_simd(compptr->dct_table, coef_block, output_buf,
                          output_col);
+#else
+  ERREXIT(cinfo, JERR_NOT_COMPILED);
+#endif
 }
 
 
 HIDDEN unsigned int
-jsimd_set_idct_2x2(j_decompress_ptr cinfo)
+_jsimd_set_idct_2x2(j_decompress_ptr cinfo)
 {
   init_simd((j_common_ptr)cinfo);
 
+#if BITS_IN_JSAMPLE == 8
   if (sizeof(JCOEF) != 2)
-    return JSIMD_NONE;
-  if (BITS_IN_JSAMPLE != 8)
     return JSIMD_NONE;
   if (sizeof(JDIMENSION) != 4)
     return JSIMD_NONE;
@@ -1368,29 +1641,33 @@ jsimd_set_idct_2x2(j_decompress_ptr cinfo)
     return JSIMD_NEON;
   }
 #endif
+#endif
 
   return JSIMD_NONE;
 }
 
 
 HIDDEN void
-jsimd_idct_2x2(j_decompress_ptr cinfo, jpeg_component_info *compptr,
-               JCOEFPTR coef_block, JSAMPARRAY output_buf,
-               JDIMENSION output_col)
+_jsimd_idct_2x2(j_decompress_ptr cinfo, jpeg_component_info *compptr,
+                JCOEFPTR coef_block, _JSAMPARRAY output_buf,
+                JDIMENSION output_col)
 {
+#if BITS_IN_JSAMPLE == 8
   cinfo->idct->idct_2x2_simd(compptr->dct_table, coef_block, output_buf,
                              output_col);
+#else
+  ERREXIT(cinfo, JERR_NOT_COMPILED);
+#endif
 }
 
 
 HIDDEN unsigned int
-jsimd_set_idct_4x4(j_decompress_ptr cinfo)
+_jsimd_set_idct_4x4(j_decompress_ptr cinfo)
 {
   init_simd((j_common_ptr)cinfo);
 
+#if BITS_IN_JSAMPLE == 8
   if (sizeof(JCOEF) != 2)
-    return JSIMD_NONE;
-  if (BITS_IN_JSAMPLE != 8)
     return JSIMD_NONE;
   if (sizeof(JDIMENSION) != 4)
     return JSIMD_NONE;
@@ -1417,20 +1694,31 @@ jsimd_set_idct_4x4(j_decompress_ptr cinfo)
     return JSIMD_NEON;
   }
 #endif
+#endif
 
   return JSIMD_NONE;
 }
 
 
 HIDDEN void
-jsimd_idct_4x4(j_decompress_ptr cinfo, jpeg_component_info *compptr,
-               JCOEFPTR coef_block, JSAMPARRAY output_buf,
-               JDIMENSION output_col)
+_jsimd_idct_4x4(j_decompress_ptr cinfo, jpeg_component_info *compptr,
+                JCOEFPTR coef_block, _JSAMPARRAY output_buf,
+                JDIMENSION output_col)
 {
+#if BITS_IN_JSAMPLE == 8
   cinfo->idct->idct_4x4_simd(compptr->dct_table, coef_block, output_buf,
                              output_col);
+#else
+  ERREXIT(cinfo, JERR_NOT_COMPILED);
+#endif
 }
 
+
+/* The Huffman encoders are precision-independent, so their dispatchers are
+ * compiled only once (in the 8-bit copy of this file.)
+ */
+
+#if BITS_IN_JSAMPLE == 8
 
 HIDDEN unsigned int
 jsimd_set_huff_encode_one_block(j_compress_ptr cinfo)
@@ -1515,3 +1803,5 @@ jsimd_set_encode_mcu_AC_refine_prepare(j_compress_ptr cinfo,
 
   return JSIMD_NONE;
 }
+
+#endif /* BITS_IN_JSAMPLE == 8 */
