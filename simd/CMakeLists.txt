@@ -144,6 +144,11 @@ if(CPU_TYPE STREQUAL "x86_64")
     x86_64/jccolor-avx2.asm x86_64/jcgray-avx2.asm x86_64/jcsample-avx2.asm
     x86_64/jdcolor-avx2.asm x86_64/jdmerge-avx2.asm x86_64/jdsample-avx2.asm
     x86_64/jfdctint-avx2.asm x86_64/jidctint-avx2.asm x86_64/jquanti-avx2.asm)
+  # The SIMD dispatcher is compiled once for each data precision that has SIMD
+  # support.  12-bit-per-sample SIMD support is currently x86-64-only.
+  set(JSIMD_SOURCES wrapper/jsimd-8.c wrapper/jsimd-12.c)
+  set(WITH_SIMD12 1)
+  set(WITH_SIMD12 1 PARENT_SCOPE)
 else()
   set(SIMD_SOURCES i386/jsimdcpu.asm i386/jfdctflt-3dn.asm
     i386/jidctflt-3dn.asm i386/jquantf-3dn.asm
@@ -161,6 +166,7 @@ else()
     i386/jccolor-avx2.asm i386/jcgray-avx2.asm i386/jcsample-avx2.asm
     i386/jdcolor-avx2.asm i386/jdmerge-avx2.asm i386/jdsample-avx2.asm
     i386/jfdctint-avx2.asm i386/jidctint-avx2.asm i386/jquanti-avx2.asm)
+  set(JSIMD_SOURCES wrapper/jsimd-8.c)
 endif()
 
 if(MSVC_IDE)
@@ -216,11 +222,11 @@ endforeach()
 
 if(MSVC_IDE OR XCODE)
   set(SIMD_OBJS ${SIMD_OBJS} PARENT_SCOPE)
-  add_library(simd OBJECT jsimd.c)
+  add_library(simd OBJECT ${JSIMD_SOURCES})
   add_custom_target(simd-objs DEPENDS ${SIMD_OBJS})
   add_dependencies(simd simd-objs)
 else()
-  add_library(simd OBJECT ${SIMD_SOURCES} jsimd.c)
+  add_library(simd OBJECT ${SIMD_SOURCES} ${JSIMD_SOURCES})
 endif()
 if(NOT WIN32 AND (CMAKE_POSITION_INDEPENDENT_CODE OR ENABLE_SHARED))
   set_target_properties(simd PROPERTIES POSITION_INDEPENDENT_CODE 1)
@@ -372,7 +378,8 @@ if(UNIX AND BITS EQUAL 32)
   endif()
 endif()
 
-add_library(simd OBJECT ${SIMD_SOURCES} arm/aarch${BITS}/jsimdcpu.c jsimd.c)
+add_library(simd OBJECT ${SIMD_SOURCES} arm/aarch${BITS}/jsimdcpu.c
+  wrapper/jsimd-8.c)
 
 if(CMAKE_POSITION_INDEPENDENT_CODE OR ENABLE_SHARED)
   set_target_properties(simd PROPERTIES POSITION_INDEPENDENT_CODE 1)
@@ -430,7 +437,7 @@ if(UNIX)
   endif()
 endif()
 
-add_library(simd OBJECT ${SIMD_SOURCES} powerpc/jsimdcpu.c jsimd.c)
+add_library(simd OBJECT ${SIMD_SOURCES} powerpc/jsimdcpu.c wrapper/jsimd-8.c)
 
 if(CMAKE_POSITION_INDEPENDENT_CODE OR ENABLE_SHARED)
   set_target_properties(simd PROPERTIES POSITION_INDEPENDENT_CODE 1)
@@ -493,7 +500,7 @@ if(UNIX)
   endif()
 endif()
 
-add_library(simd OBJECT ${SIMD_SOURCES} jsimd.c riscv64/jsimdcpu.c
+add_library(simd OBJECT ${SIMD_SOURCES} wrapper/jsimd-8.c riscv64/jsimdcpu.c
   riscv64/jsimdcpu.S)
 
 if(CMAKE_POSITION_INDEPENDENT_CODE OR ENABLE_SHARED)
@@ -548,7 +555,7 @@ foreach(file ${SIMD_SOURCES})
     " -Wa,-mloongson-mmi,-mloongson-ext")
 endforeach()
 
-add_library(simd OBJECT ${SIMD_SOURCES} mips64/jsimdcpu.c jsimd.c)
+add_library(simd OBJECT ${SIMD_SOURCES} mips64/jsimdcpu.c wrapper/jsimd-8.c)
 
 if(CMAKE_POSITION_INDEPENDENT_CODE OR ENABLE_SHARED)
   set_target_properties(simd PROPERTIES POSITION_INDEPENDENT_CODE 1)
@@ -568,4 +575,9 @@ endif() # CPU_TYPE
 if(WITH_SIMD AND ENABLE_STATIC)
   add_executable(simdcoverage simdcoverage.c)
   target_link_libraries(simdcoverage jpeg-static)
+  if(WITH_SIMD12)
+    add_executable(simdcoverage12 simdcoverage.c)
+    target_compile_definitions(simdcoverage12 PRIVATE BITS_IN_JSAMPLE=12)
+    target_link_libraries(simdcoverage12 jpeg-static)
+  endif()
 endif()

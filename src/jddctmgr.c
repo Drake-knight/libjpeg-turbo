@@ -118,8 +118,8 @@ start_pass(j_decompress_ptr cinfo)
       break;
     case 2:
 #ifdef WITH_SIMD
-      if (jsimd_set_idct_2x2(cinfo))
-        method_ptr = jsimd_idct_2x2;
+      if (_jsimd_set_idct_2x2(cinfo))
+        method_ptr = _jsimd_idct_2x2;
       else
 #endif
         method_ptr = _jpeg_idct_2x2;
@@ -131,8 +131,8 @@ start_pass(j_decompress_ptr cinfo)
       break;
     case 4:
 #ifdef WITH_SIMD
-      if (jsimd_set_idct_4x4(cinfo))
-        method_ptr = jsimd_idct_4x4;
+      if (_jsimd_set_idct_4x4(cinfo))
+        method_ptr = _jsimd_idct_4x4;
       else
 #endif
         method_ptr = _jpeg_idct_4x4;
@@ -156,8 +156,8 @@ start_pass(j_decompress_ptr cinfo)
 #ifdef DCT_ISLOW_SUPPORTED
       case JDCT_ISLOW:
 #ifdef WITH_SIMD
-        if (jsimd_set_idct_islow(cinfo))
-          method_ptr = jsimd_idct_islow;
+        if (_jsimd_set_idct_islow(cinfo))
+          method_ptr = _jsimd_idct_islow;
         else
 #endif
           method_ptr = _jpeg_idct_islow;
@@ -167,8 +167,8 @@ start_pass(j_decompress_ptr cinfo)
 #ifdef DCT_IFAST_SUPPORTED
       case JDCT_IFAST:
 #ifdef WITH_SIMD
-        if (jsimd_set_idct_ifast(cinfo))
-          method_ptr = jsimd_idct_ifast;
+        if (_jsimd_set_idct_ifast(cinfo))
+          method_ptr = _jsimd_idct_ifast;
         else
 #endif
           method_ptr = _jpeg_idct_ifast;
@@ -178,8 +178,8 @@ start_pass(j_decompress_ptr cinfo)
 #ifdef DCT_FLOAT_SUPPORTED
       case JDCT_FLOAT:
 #ifdef WITH_SIMD
-        if (jsimd_set_idct_float(cinfo))
-          method_ptr = jsimd_idct_float;
+        if (_jsimd_set_idct_float(cinfo))
+          method_ptr = _jsimd_idct_float;
         else
 #endif
           method_ptr = _jpeg_idct_float;
