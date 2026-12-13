@@ -677,6 +677,30 @@ EXTERN(int) jsimd_encode_mcu_AC_refine_prepare_neon
 
 #if BITS_IN_JSAMPLE == 12
 
+/* RGB & extended RGB -> YCC Colorspace Conversion */
+
+EXTERN(void) jsimd12_rgb_ycc_convert_avx2
+  (JDIMENSION img_width, J12SAMPARRAY input_buf, J12SAMPIMAGE output_buf,
+   JDIMENSION output_row, int num_rows);
+EXTERN(void) jsimd12_extrgb_ycc_convert_avx2
+  (JDIMENSION img_width, J12SAMPARRAY input_buf, J12SAMPIMAGE output_buf,
+   JDIMENSION output_row, int num_rows);
+EXTERN(void) jsimd12_extrgbx_ycc_convert_avx2
+  (JDIMENSION img_width, J12SAMPARRAY input_buf, J12SAMPIMAGE output_buf,
+   JDIMENSION output_row, int num_rows);
+EXTERN(void) jsimd12_extbgr_ycc_convert_avx2
+  (JDIMENSION img_width, J12SAMPARRAY input_buf, J12SAMPIMAGE output_buf,
+   JDIMENSION output_row, int num_rows);
+EXTERN(void) jsimd12_extbgrx_ycc_convert_avx2
+  (JDIMENSION img_width, J12SAMPARRAY input_buf, J12SAMPIMAGE output_buf,
+   JDIMENSION output_row, int num_rows);
+EXTERN(void) jsimd12_extxbgr_ycc_convert_avx2
+  (JDIMENSION img_width, J12SAMPARRAY input_buf, J12SAMPIMAGE output_buf,
+   JDIMENSION output_row, int num_rows);
+EXTERN(void) jsimd12_extxrgb_ycc_convert_avx2
+  (JDIMENSION img_width, J12SAMPARRAY input_buf, J12SAMPIMAGE output_buf,
+   JDIMENSION output_row, int num_rows);
+
 /* Downsampling */
 
 EXTERN(void) jsimd12_h2v2_downsample_avx2

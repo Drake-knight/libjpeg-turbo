@@ -174,6 +174,16 @@ _jsimd_set_rgb_ycc(j_compress_ptr cinfo)
     return JSIMD_MMI;
   }
 #endif
+#elif BITS_IN_JSAMPLE == 12 && SIMD_ARCHITECTURE == X86_64
+  if (sizeof(JDIMENSION) != 4)
+    return JSIMD_NONE;
+  if ((RGB_PIXELSIZE != 3) && (RGB_PIXELSIZE != 4))
+    return JSIMD_NONE;
+
+  /* _jsimd_color_convert() selects the implementation for the input
+     colorspace. */
+  if (cinfo->master->simd_support & JSIMD_AVX2)
+    return JSIMD_AVX2;
 #endif
 
   return JSIMD_NONE;
@@ -245,6 +255,44 @@ _jsimd_color_convert(j_compress_ptr cinfo, _JSAMPARRAY input_buf,
 #if BITS_IN_JSAMPLE == 8
   cinfo->cconvert->color_convert_simd(cinfo->image_width, input_buf,
                                       output_buf, output_row, num_rows);
+#elif BITS_IN_JSAMPLE == 12 && SIMD_ARCHITECTURE == X86_64
+  /* The 12-bit dispatchers select a SIMD color converter only for RGB to
+     YCbCr conversion (_jsimd_set_rgb_ycc()), so this is called only for that
+     conversion.  The functions are called directly, since their argument
+     types differ from those of color_convert_simd. */
+  switch (cinfo->in_color_space) {
+  case JCS_EXT_RGB:
+    jsimd12_extrgb_ycc_convert_avx2(cinfo->image_width, input_buf, output_buf,
+                                    output_row, num_rows);
+    break;
+  case JCS_EXT_RGBX:
+  case JCS_EXT_RGBA:
+    jsimd12_extrgbx_ycc_convert_avx2(cinfo->image_width, input_buf,
+                                     output_buf, output_row, num_rows);
+    break;
+  case JCS_EXT_BGR:
+    jsimd12_extbgr_ycc_convert_avx2(cinfo->image_width, input_buf, output_buf,
+                                    output_row, num_rows);
+    break;
+  case JCS_EXT_BGRX:
+  case JCS_EXT_BGRA:
+    jsimd12_extbgrx_ycc_convert_avx2(cinfo->image_width, input_buf,
+                                     output_buf, output_row, num_rows);
+    break;
+  case JCS_EXT_XBGR:
+  case JCS_EXT_ABGR:
+    jsimd12_extxbgr_ycc_convert_avx2(cinfo->image_width, input_buf,
+                                     output_buf, output_row, num_rows);
+    break;
+  case JCS_EXT_XRGB:
+  case JCS_EXT_ARGB:
+    jsimd12_extxrgb_ycc_convert_avx2(cinfo->image_width, input_buf,
+                                     output_buf, output_row, num_rows);
+    break;
+  default:
+    jsimd12_rgb_ycc_convert_avx2(cinfo->image_width, input_buf, output_buf,
+                                 output_row, num_rows);
+  }
 #else
   ERREXIT(cinfo, JERR_NOT_COMPILED);
 #endif

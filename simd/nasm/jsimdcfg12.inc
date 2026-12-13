@@ -27,7 +27,12 @@
 
 %define J12SAMPROW                POINTER       ; J12SAMPLE * (jpeglib.h)
 %define J12SAMPARRAY              POINTER       ; J12SAMPROW * (jpeglib.h)
+%define J12SAMPIMAGE              POINTER       ; J12SAMPARRAY * (jpeglib.h)
 %define SIZEOF_J12SAMPROW         SIZEOF_POINTER  ; sizeof(J12SAMPROW)
+%define SIZEOF_J12SAMPARRAY       SIZEOF_POINTER  ; sizeof(J12SAMPARRAY)
+
+%define MAXJ12SAMPLE              4095          ; jmorecfg.h
+%define CENTERJ12SAMPLE           2048          ; jmorecfg.h
 
 ; -- jdct.h (12-bit data precision)
 

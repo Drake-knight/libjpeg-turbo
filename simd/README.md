@@ -65,6 +65,8 @@ instruction sets.
 The following 12-bit-per-sample lossy JPEG compression algorithms are currently
 implemented as SIMD modules (x86-64 AVX2 only):
 
+- Color Conversion (see [jccolor.c](../src/jccolor.c))
+  * RGB-to-YCbCr Color Conversion (all RGB pixel formats)
 - Downsampling (see [jcsample.c](../src/jcsample.c))
   * H2V2 (4:2:0) Downsampling
 - Forward DCT (see [jcdctmgr.c](../src/jcdctmgr.c))
