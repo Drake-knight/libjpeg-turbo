@@ -1020,6 +1020,22 @@ _jsimd_set_convsamp_float(j_compress_ptr cinfo,
 }
 
 
+#if BITS_IN_JSAMPLE == 12 && SIMD_ARCHITECTURE == X86_64
+
+/* The SIMD implementation declines blocks containing inputs outside of the
+   range in which it is exact (which occur only if the samples were not
+   range-limited.)  Such blocks are processed by the C implementation. */
+
+METHODDEF(void)
+jsimd12_fdct_islow(DCTELEM *data)
+{
+  if (!jsimd12_fdct_islow_avx2(data))
+    _jpeg_fdct_islow(data);
+}
+
+#endif
+
+
 HIDDEN unsigned int
 _jsimd_set_fdct_islow(j_compress_ptr cinfo, forward_DCT_method_ptr *method)
 {
@@ -1067,6 +1083,16 @@ _jsimd_set_fdct_islow(j_compress_ptr cinfo, forward_DCT_method_ptr *method)
     return JSIMD_MMI;
   }
 #endif
+#elif BITS_IN_JSAMPLE == 12 && SIMD_ARCHITECTURE == X86_64
+  /* The size of DCTELEM (JLONG) is platform-dependent, so make sure that the
+     SIMD module was assembled with the same size. */
+  if (jconst_fdct_islow12_avx2[0] != (int)sizeof(DCTELEM))
+    return JSIMD_NONE;
+
+  if (cinfo->master->simd_support & JSIMD_AVX2) {
+    *method = jsimd12_fdct_islow;
+    return JSIMD_AVX2;
+  }
 #endif
 
   return JSIMD_NONE;

@@ -684,6 +684,11 @@ EXTERN(void) jsimd12_h2v2_downsample_avx2
    JDIMENSION width_in_blocks, J12SAMPARRAY input_data,
    J12SAMPARRAY output_data);
 
+/* Accurate Integer Forward DCT */
+
+extern const int jconst_fdct_islow12_avx2[];
+EXTERN(int) jsimd12_fdct_islow_avx2(DCTELEM *data);
+
 /* Accurate Integer Inverse DCT */
 
 extern const int jconst_idct_islow12_avx2[];

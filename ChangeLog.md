@@ -42,6 +42,20 @@ approximately 15-21% faster.  (Tested on an Intel Core i5-12500H using 12-bit
 JPEG images (quality 75 and 95) generated from the 16-bit RGB test images from
 imagecompression.info.  Actual mileage may vary.)
 
+4. Added an x86-64 AVX2 SIMD implementation of the accurate integer forward DCT
+algorithm for 12-bit-per-sample lossy JPEG compression.  The SIMD
+implementation produces the same output as the C implementation.  Blocks
+containing samples that are outside of the range in which the SIMD
+implementation is exact (which can occur only if the samples are outside of
+the range 0-4095, i.e. if they were not range-limited) are processed by the C
+implementation.  The 12-bit accurate integer forward DCT is approximately
+1.75x faster when measured with a `WITH_PROFILE` build of TJBench and
+approximately 1.9-2.0x faster when measured in isolation, and 12-bit
+RGB-to-lossy JPEG compression is approximately 3-4.5% faster.  (Tested on an
+Intel Core i5-12500H using the 7216x5412, 6088x4550, and 3008x2000 16-bit RGB
+test images from imagecompression.info (quality 75 and 95, 4:2:0 subsampling.)
+Actual mileage may vary.)
+
 
 3.2.2
 =====

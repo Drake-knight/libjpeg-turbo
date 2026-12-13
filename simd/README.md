@@ -67,6 +67,8 @@ implemented as SIMD modules (x86-64 AVX2 only):
 
 - Downsampling (see [jcsample.c](../src/jcsample.c))
   * H2V2 (4:2:0) Downsampling
+- Forward DCT (see [jcdctmgr.c](../src/jcdctmgr.c))
+  * Accurate Integer Forward DCT
 - Quantization (see [jcdctmgr.c](../src/jcdctmgr.c))
   * Integer Quantization (used with both the accurate and the fast integer
     forward DCT)
