@@ -19,11 +19,15 @@ their build/output directories under the current directory unless noted.
 - asmcheck.sh       Assembles the 12-bit modules with NASM 2.10.01, 2.13.03,
                     the system NASM, and Yasm (ELF, Win64, Mach-O) and compares
                     the disassembly (ignoring alignment padding.)
-- fuzzbuild.sh      Builds compress12_diff (libFuzzer + ASan + UBSan),
+- fuzzbuild.sh      Builds compress12_diff and decompress12_diff (libFuzzer +
+                    ASan + UBSan),
                     optionally with a deliberately broken module to verify that
                     mismatches are detected.  Run the fuzzer with -jobs/-workers
                     rather than -fork:  in -fork mode, failing seed inputs are
                     not reported.
 - bench.sh          WITH_PROFILE TJBench runs (C vs. SIMD) and the
-                    microbenchmark for the quantization or downsampling module.
-                    Set CPU to pin the runs to a performance core.
+                    microbenchmark for the quantization, downsampling, forward
+                    DCT, or inverse DCT module.  Set CPU to pin the runs to a
+                    performance core; the clock of that CPU (min/median/max)
+                    and the cpufreq governor are then appended to each output
+                    file, so that runs at a reduced clock can be identified.

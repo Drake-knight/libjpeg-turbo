@@ -10,7 +10,8 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$OUT"
 CFLAGS="-O2 -g -Wall -I$SRC/src -I$BUILD $*"
 FAILED=0
-for t in quant12_test fdct12_bound quant12_bench dsample12_test dsample12_bench idct12_test idct12_bench; do
+for t in quant12_test fdct12_bound quant12_bench dsample12_test dsample12_bench idct12_test idct12_bench \
+         fdct12_test fdct12_bench; do
   [ -f "$HERE/$t.c" ] || continue
   if $CC $CFLAGS -o "$OUT/$t" "$HERE/$t.c" "$BUILD/libjpeg.a" -lm; then
     echo "built $OUT/$t"

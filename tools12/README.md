@@ -39,14 +39,15 @@ ifast forward DCTs, for inputs in [-34816, 30719], and fails if it exceeds the
 bounds documented in simd/x86_64/jquanti12-avx2.asm.
 
 
-quant12_bench, dsample12_bench, idct12_bench
---------------------------------------------
+quant12_bench, dsample12_bench, idct12_bench, fdct12_bench
+----------------------------------------------------------
 
 Microbenchmarks of the C implementations vs. the SIMD modules on real data:
 
     quant12_bench <image.ppm> <quality> <islow|ifast> [pool_blocks]
     dsample12_bench <image.ppm>
     idct12_bench <12-bit.jpg> [pool_blocks]
+    fdct12_bench <image.ppm> [pool_blocks]
 
 Unlike a WITH_PROFILE build of the library, which reads the clock around every
 64-coefficient block, it reads the clock once per pass over the block pool.
@@ -73,6 +74,26 @@ real coefficient blocks from 12-bit JPEG files:
 
 An 8-bit JPEG image checks that the SIMD dispatcher declines the 8-bit to
 12-bit (scaling factor 16) decompression mode.
+
+
+fdct12_test
+-----------
+
+Bit-exactness test for the 12-bit accurate integer forward DCT.  Each block is
+processed by `jpeg12_fdct_islow()`, by the library's SIMD wrapper (the method
+returned by `jsimd12_set_fdct_islow()`, which falls back to C for out-of-range
+blocks), and by the SIMD module itself.  It checks that the wrapper matches C
+for every block, that the SIMD module accepts a block if and only if every
+|input| is <= 2216 (and then matches C), that it stores nothing when it
+declines a block, and that it modifies nothing around the block (aligned and
+misaligned).  Cases include constant blocks, blocks whose signs match the
+weights of each DCT output at magnitudes around the acceptance threshold
+(including the block that attains the 32-bit overflow bound at 2217), single
+threshold values in every position, random blocks, and real blocks from PPM
+images (scaled to 12 bits and, for 16-bit images, unscaled, i.e. not
+range-limited):
+
+    fdct12_test [image.ppm ...]
 
 
 dsample12_test

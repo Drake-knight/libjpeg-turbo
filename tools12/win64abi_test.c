@@ -36,6 +36,7 @@ EXTERN(void) jsimd12_h2v2_downsample_avx2(JDIMENSION, int, JDIMENSION,
                                           J12SAMPARRAY);
 EXTERN(int) jsimd12_idct_islow_avx2(void *, JCOEFPTR, J12SAMPARRAY,
                                     JDIMENSION);
+EXTERN(int) jsimd12_fdct_islow_avx2(DCTELEM *);
 
 static int nfail;
 
@@ -135,6 +136,29 @@ int main(void)
       if (nfail) break;
       ret1 = jsimd12_idct_islow_avx2(table, coef, r1, 0);
       if ((int)ret != ret1 || memcmp(b1, b2, sizeof(b1)) ||
+          ret1 != (k ? 0 : 1)) {
+        printf("  output/return value differs (direct %d, abi_call %d)\n",
+               ret1, (int)ret);
+        nfail++;
+      }
+    }
+  }
+
+  /* forward DCT (accepted block and declined block) */
+  {
+    static DCTELEM d1[DCTSIZE2], d2[DCTSIZE2];
+    int k, ret1;
+    for (k = 0; k < 2 && !nfail; k++) {
+      for (i = 0; i < DCTSIZE2; i++)
+        d1[i] = d2[i] = (DCTELEM)(k ? 30719 : (i * 37) % 4096 - 2048);
+      args[0] = (int64_t)(intptr_t)d2;  args[1] = args[2] = args[3] = 0;
+      args[4] = args[5] = 0;
+      check(k ? "jsimd12_fdct_islow_avx2 (declined)" :
+                "jsimd12_fdct_islow_avx2 (accepted)",
+            (void *)jsimd12_fdct_islow_avx2, args, &ret);
+      if (nfail) break;
+      ret1 = jsimd12_fdct_islow_avx2(d1);
+      if ((int)ret != ret1 || memcmp(d1, d2, sizeof(d1)) ||
           ret1 != (k ? 0 : 1)) {
         printf("  output/return value differs (direct %d, abi_call %d)\n",
                ret1, (int)ret);
