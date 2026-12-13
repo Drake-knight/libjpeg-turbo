@@ -1181,6 +1181,18 @@ _jsimd_set_quantize(j_compress_ptr cinfo, quantize_method_ptr *method)
     return JSIMD_MMI;
   }
 #endif
+#elif BITS_IN_JSAMPLE == 12 && SIMD_ARCHITECTURE == X86_64
+  if (sizeof(JCOEF) != 2)
+    return JSIMD_NONE;
+  /* The size of DCTELEM (JLONG) is platform-dependent, so make sure that the
+     SIMD module was assembled with the same size. */
+  if (jconst_quantize12_avx2[0] != (int)sizeof(DCTELEM))
+    return JSIMD_NONE;
+
+  if (cinfo->master->simd_support & JSIMD_AVX2) {
+    *method = jsimd12_quantize_avx2;
+    return JSIMD_AVX2;
+  }
 #endif
 
   return JSIMD_NONE;

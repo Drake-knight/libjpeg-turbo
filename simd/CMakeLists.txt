@@ -72,6 +72,14 @@ if(CPU_TYPE STREQUAL "x86_64")
     set(CMAKE_ASM_NASM_FLAGS "${CMAKE_ASM_NASM_FLAGS} -DWIN64")
   endif()
   set(CMAKE_ASM_NASM_FLAGS "${CMAKE_ASM_NASM_FLAGS} -D__x86_64__")
+  # The 12-bit SIMD extensions need to know the size of long (JLONG), which
+  # varies between x86-64 platforms (see nasm/jsimdcfg12.inc.)
+  if(NOT UNSIGNED_LONG)
+    simd_fail("SIMD extensions disabled: could not determine the size of long")
+    return()
+  endif()
+  set(CMAKE_ASM_NASM_FLAGS
+    "${CMAKE_ASM_NASM_FLAGS} -DSIZEOF_LONG=${UNSIGNED_LONG}")
 elseif(CPU_TYPE STREQUAL "i386")
   if(BORLAND)
     set(CMAKE_ASM_NASM_FLAGS "${CMAKE_ASM_NASM_FLAGS} -DOBJ32")
@@ -143,7 +151,8 @@ if(CPU_TYPE STREQUAL "x86_64")
     x86_64/jquanti-sse2.asm
     x86_64/jccolor-avx2.asm x86_64/jcgray-avx2.asm x86_64/jcsample-avx2.asm
     x86_64/jdcolor-avx2.asm x86_64/jdmerge-avx2.asm x86_64/jdsample-avx2.asm
-    x86_64/jfdctint-avx2.asm x86_64/jidctint-avx2.asm x86_64/jquanti-avx2.asm)
+    x86_64/jfdctint-avx2.asm x86_64/jidctint-avx2.asm x86_64/jquanti-avx2.asm
+    x86_64/jquanti12-avx2.asm)
   # The SIMD dispatcher is compiled once for each data precision that has SIMD
   # support.  12-bit-per-sample SIMD support is currently x86-64-only.
   set(JSIMD_SOURCES wrapper/jsimd-8.c wrapper/jsimd-12.c)

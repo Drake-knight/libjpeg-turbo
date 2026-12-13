@@ -9,6 +9,7 @@
  *                     Author:  Zhiyuan Tan
  * Copyright (C) 2025, Samsung Electronics Co., Ltd.
  *                     Author:  Filip Wasil
+ * Copyright (C) 2026, Vishal Jakhar.
  *
  * This software is provided 'as-is', without any express or implied
  * warranty.  In no event will the authors be held liable for any damages
@@ -664,3 +665,21 @@ EXTERN(void) jsimd_encode_mcu_AC_first_prepare_neon
 EXTERN(int) jsimd_encode_mcu_AC_refine_prepare_neon
   (const JCOEF *block, const int *jpeg_natural_order_start, int Sl, int Al,
    UJCOEF *absvalues, size_t *bits);
+
+
+/* 12-bit-per-sample SIMD extensions
+ *
+ * DCTELEM is precision-dependent, so these are declared only when compiling
+ * the 12-bit copy of the SIMD dispatcher.  The first element of each constant
+ * table is the size of DCTELEM with which the module was assembled.
+ */
+
+#if BITS_IN_JSAMPLE == 12
+
+/* Integer Quantization */
+
+extern const int jconst_quantize12_avx2[];
+EXTERN(void) jsimd12_quantize_avx2
+  (JCOEFPTR coef_block, DCTELEM *divisors, DCTELEM *workspace);
+
+#endif

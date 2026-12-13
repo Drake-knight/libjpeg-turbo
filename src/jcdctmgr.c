@@ -7,6 +7,7 @@
  * Copyright (C) 1999-2006, MIYASAKA Masaru.
  * Copyright 2009 Pierre Ossman <ossman@cendio.se> for Cendio AB
  * Copyright (C) 2011, 2014-2015, 2022, 2024-2026, D. R. Commander.
+ * Copyright (C) 2026, Vishal Jakhar.
  * For conditions of distribution and use, see the accompanying README.ijg
  * file.
  *
@@ -448,6 +449,11 @@ quantize(JCOEFPTR coef_block, DCTELEM *divisors, DCTELEM *workspace)
 
 #else
 
+  /* NOTE: The x86-64 AVX2 implementation of this function
+   * (simd/x86_64/jquanti12-avx2.asm) relies on the range of the values
+   * produced by the integer forward DCT methods.  If those methods are
+   * modified, then the bound documented in that file must be re-verified.
+   */
   register DCTELEM qval;
 
   for (i = 0; i < DCTSIZE2; i++) {

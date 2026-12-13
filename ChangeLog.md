@@ -1,3 +1,20 @@
+3.3 Evolving
+============
+
+### Significant changes relative to 3.2.x:
+
+1. Added an x86-64 AVX2 SIMD implementation of the integer quantization
+algorithm for 12-bit-per-sample lossy JPEG compression, along with the
+infrastructure necessary to accelerate 12-bit-per-sample lossy JPEG algorithms
+using SIMD instructions.  The SIMD implementation produces the same output as
+the C implementation.  12-bit integer quantization is approximately 4.7-6.5x
+faster when measured with a `WITH_PROFILE` build of TJBench and approximately
+22-32x faster when measured in isolation, and 12-bit RGB-to-lossy JPEG
+compression is approximately 29-65% (avg. 47%) faster.  (Tested on an Intel
+Core i5-12500H using the 7216x5412 and 6088x4550 16-bit RGB test images from
+imagecompression.info.  Actual mileage may vary.)
+
+
 3.2.2
 =====
 

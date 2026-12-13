@@ -4,7 +4,8 @@ libjpeg-turbo SIMD Extensions
 This directory contains the libjpeg-turbo SIMD extensions, hand-coded assembly
 or compiler intrinsics modules that plug into the modular interfaces of the
 libjpeg API library and use various SIMD instruction sets to accelerate most of
-the 8-bit-per-sample lossy JPEG compression and decompression algorithms.
+the 8-bit-per-sample lossy JPEG compression and decompression algorithms
+(and, on x86-64, some of the 12-bit-per-sample lossy JPEG algorithms.)
 
 (Note that, since the TurboJPEG API library wraps the libjpeg API library, it
 uses the libjpeg-turbo SIMD extensions implicitly.)
@@ -61,6 +62,13 @@ Refer to <https://libjpeg-turbo.org/About/SIMDCoverage> for a list of SIMD
 modules that are implemented for the algorithms above using specific SIMD
 instruction sets.
 
+The following 12-bit-per-sample lossy JPEG compression algorithms are currently
+implemented as SIMD modules (x86-64 AVX2 only):
+
+- Quantization (see [jcdctmgr.c](../src/jcdctmgr.c))
+  * Integer Quantization (used with both the accurate and the fast integer
+    forward DCT)
+
 Legacy features are features that were designed to work around hardware
 performance limitations that no longer exist.  They generally have little or no
 utility on modern hardware and are retained only for backward compatibility
@@ -109,7 +117,8 @@ modules:
 
 The **simdcoverage** program reports which SIMD modules will be used, taking
 into account the current architecture, detected CPU features, and
-aforementioned overrides.
+aforementioned overrides.  On platforms with 12-bit-per-sample SIMD support,
+the **simdcoverage12** program does the same for 12-bit data precision.
 
 SIMD Module Performance Profiling
 ---------------------------------
