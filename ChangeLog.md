@@ -68,6 +68,16 @@ TJBench, and 12-bit RGB-to-lossy JPEG compression is approximately 5% faster.
 from imagecompression.info (quality 75, 4:2:0 subsampling.)  Actual mileage
 may vary.)
 
+6. Added an x86-64 AVX2 SIMD implementation of YCbCr-to-RGB color conversion
+for 12-bit-per-sample lossy JPEG decompression, for all RGB pixel formats.
+The SIMD implementation produces the same output as the C implementation.
+12-bit YCbCr-to-RGB color conversion is approximately 2.4x faster when
+measured with a `WITH_PROFILE` build of TJBench, and 12-bit lossy
+JPEG-to-RGB decompression is approximately 5% faster.  (Tested on an Intel
+Core i5-12500H using a 12-bit JPEG image (quality 75, 4:2:0 subsampling)
+generated from the 7216x5412 16-bit RGB test image from imagecompression.info.
+Actual mileage may vary.)
+
 3.2.2
 =====
 

@@ -75,9 +75,11 @@ implemented as SIMD modules (x86-64 AVX2 only):
   * Integer Quantization (used with both the accurate and the fast integer
     forward DCT)
 
-The following 12-bit-per-sample lossy JPEG decompression algorithm is
-currently implemented as a SIMD module (x86-64 AVX2 only):
+The following 12-bit-per-sample lossy JPEG decompression algorithms are
+currently implemented as SIMD modules (x86-64 AVX2 only):
 
+- Color Deconversion (see [jdcolor.c](../src/jdcolor.c))
+  * YCbCr-to-RGB Color Conversion (all RGB pixel formats)
 - Inverse DCT (see [jddctmgr.c](../src/jddctmgr.c))
   * Accurate Integer Inverse DCT (not used when decompressing an
     8-bit-per-sample JPEG image with 12-bit-per-sample output)
